@@ -356,17 +356,20 @@ function coinPage(k){
   <div class="sec" style="padding-top:8px;max-width:760px"><a class="btn ghost sm" href="${lastNonCoin}">← Back</a>
   <div style="display:flex;gap:12px;align-items:center;margin:14px 0">${dot(c).replace('margin-bottom:10px','')}<h1>${c.n} <span class="mute" style="font-size:18px">${c.k}</span></h1></div>
   <div class="card"><div style="font-size:34px;font-weight:700;letter-spacing:-.02em"><span id="px">…</span> <span id="pu" class="mute" style="font-size:20px"></span></div><div id="chg" style="font-weight:600"></div><div id="sts" class="stats"></div>
-  <div class="coinbtns">${[['1h','1h'],['24h',1],['7d',7],['30d',30],['1y',365],['All','max']].map(q=>`<button data-d="${q[1]}" class="${q[1]===cdays?'on':''}">${q[0]}</button>`).join('')}<span style="flex:1"></span>${['eur','usd'].map(v=>`<button data-c="${v}" class="${v===ccur?'on':''}">${v.toUpperCase()}</button>`).join('')}</div>
+  <div class="coinbtns">${[['1H','1h'],['24H',1],['7D',7],['1M',30],['1Y',365]].map(q=>`<button data-d="${q[1]}" class="${q[1]===cdays?'on':''}">${q[0]}</button>`).join('')}<span style="flex:1"></span>${['eur','usd'].map(v=>`<button data-c="${v}" class="${v===ccur?'on':''}">${v.toUpperCase()}</button>`).join('')}</div>
   <div id="ch"></div><div id="st" class="mute" style="font-size:12px;margin-top:8px">Loading…</div></div></div>`;
   const fail=m=>{if(location.hash!==here)return;$('st').textContent=m||'Market data is temporarily unavailable. Please try again in a moment.'};
   const api=async p=>{const r=await fetch('https://api.coingecko.com/api/v3'+p);if(!r.ok)throw new Error('http');return r.json()};
   const cc=async p=>{const r=await fetch('https://min-api.cryptocompare.com/data'+p,{signal:AbortSignal.timeout(10000)});if(!r.ok)throw new Error('http');const j=await r.json();if(j.Response==='Error')throw new Error('cc');return j};
-  const getStats=async()=>{{
+  const getStatsOld=async()=>{{
     const j=await cc(`/pricemultifull?fsyms=${c.k}&tsyms=EUR,USD`),R=j.RAW[c.k];if(!R)throw new Error('cc');
     return ['EUR','USD'].map(v=>{const x=R[v];return{current_price:x.PRICE,price_change_percentage_24h:x.CHANGEPCT24HOUR,high_24h:x.HIGH24HOUR,low_24h:x.LOW24HOUR,total_volume:x.VOLUME24HOURTO,last_updated:new Date(x.LASTUPDATE*1000).toISOString()}})}};
-  const getPts=async()=>{{
+  const getPtsOld=async()=>{{
     const q={'1h':'histominute?limit=60','1':'histominute?aggregate=5&limit=288','7':'histohour?limit=168','30':'histohour?limit=720','365':'histoday?limit=365','max':'histoday?allData=true'}[String(cdays)];
     const j=await cc(`/v2/${q}&fsym=${c.k}&tsym=${ccur.toUpperCase()}`);return j.Data.Data.filter(x=>x.close>0).map(x=>[x.time*1000,x.close])}};
+  const getStats=async()=>{try{return await Promise.all(['eur','usd'].map(v=>api(`/coins/markets?vs_currency=${v}&ids=${id}`).then(a=>{if(!a[0])throw new Error('empty');return a[0]})))}catch(_){return getStatsOld()}};
+  const getPts=async()=>{if(cdays==='1h'){try{const p=await getPtsOld();if(p.length>10)return p}catch(_){}}
+    try{const r=await api(`/coins/${id}/market_chart?vs_currency=${ccur}&days=${cdays==='1h'?1:cdays}`);if(r.prices&&r.prices.length)return r.prices}catch(_){}return getPtsOld()};
   const stats=async()=>{try{const[e,u]=await getStats();if(location.hash!==here||!e)return;
     if(!PX[c.k]){$('px').textContent=money(e.current_price,'EUR');$('pu').textContent=money(u.current_price,'USD')}const ch=e.price_change_percentage_24h;if(!PX[c.k])$('chg').innerHTML=typeof ch==='number'?`<span class="${ch>=0?'up':'down'}">${ch>=0?'+':''}${ch.toFixed(2)}% (24h)</span>`:'';
     const b=(l,a,z)=>`<div class="card stat"><span class="mute sub">${l}</span><b style="font-size:16px">${a}</b><span class="mute sub">${z}</span></div>`,M=(n,v)=>money(n,v);
@@ -531,13 +534,16 @@ function posPaint(h){const l=posTx(),cu=S.role==='customer';
 function coinLive(){const k=(location.hash.match(/^#coin-(\w+)/)||[])[1],p=k&&PX[k.toUpperCase()];if(!p||!$('px'))return;$('px').textContent=FX?money(p.usd*FX,'EUR'):money(p.usd,'USD');$('pu').textContent=FX?money(p.usd,'USD'):'';const ch=p.ch;$('chg').innerHTML=typeof ch==='number'?`<span class="${ch>=0?'up':'down'}">${ch>=0?'+':''}${ch.toFixed(2)}% (24h)</span>`:''}
 function pxPaint(){coinLive();document.querySelectorAll('[data-px]').forEach(e=>{const x=pxVal(e.dataset.px);e.textContent=x?money(x.v,x.c):'…'});
  document.querySelectorAll('[data-pc]').forEach(e=>{const p=PX[e.dataset.pc];if(p&&typeof p.ch==='number'){e.textContent=(p.ch>=0?'+':'')+p.ch.toFixed(2)+'%';e.className=p.ch>=0?'up':'down'}});
- const h=$('pos');if(h)posPaint(h);const u=$('pxt');if(u&&PXT){const o=COINS.filter(c=>PX[c.k]&&PX[c.k].src!=='DexScreener').map(c=>c.k);u.textContent=t('Updated')+' '+new Date(PXT).toLocaleTimeString()+' · DexScreener'+(o.length?' ('+o.join(', ')+': CryptoCompare)':'')}}
+ const h=$('pos');if(h)posPaint(h);const u=$('pxt');if(u&&PXT){const o=COINS.filter(c=>PX[c.k]&&PX[c.k].src!=='DexScreener').map(c=>c.k+': '+PX[c.k].src);u.textContent=t('Updated')+' '+new Date(PXT).toLocaleTimeString()+' · DexScreener'+(o.length?' ('+o.join(', ')+')':'')}}
 async function pxPoll(){const got={},J=async u=>{const r=await fetch(u,{signal:AbortSignal.timeout(10000)});if(!r.ok)throw 0;return r.json()};
  await Promise.all(DX.map(async([ch,m])=>{try{const a=await J(`https://api.dexscreener.com/tokens/v1/${ch}/${Object.values(m).join(',')}`);
   for(const[k,ad]of Object.entries(m)){const b=(Array.isArray(a)?a:[]).filter(p=>p.baseToken&&p.baseToken.address.toLowerCase()===ad.toLowerCase()&&+p.priceUsd>0).sort((x,y)=>(y.liquidity?.usd||0)-(x.liquidity?.usd||0))[0];if(b)got[k]={usd:+b.priceUsd,ch:b.priceChange?.h24,src:'DexScreener'}}}catch(e){}}));
+ if(!got.HYPE)try{const a=await J('https://api.dexscreener.com/latest/dex/search?q=WHYPE%20USDC'),W='0x5555555555555555555555555555555555555555',b=(a.pairs||[]).filter(p=>p.baseToken&&p.baseToken.address.toLowerCase()===W&&+p.priceUsd>0).sort((x,y)=>(y.liquidity?.usd||0)-(x.liquidity?.usd||0))[0];if(b)got.HYPE={usd:+b.priceUsd,ch:b.priceChange?.h24,src:'DexScreener'}}catch(e){}
  const miss=COINS.map(c=>c.k).filter(k=>!got[k]);
- if(miss.length)try{const j=await J(`https://min-api.cryptocompare.com/data/pricemultifull?fsyms=${miss.join(',')}&tsyms=USD`);miss.forEach(k=>{const x=j.RAW&&j.RAW[k]&&j.RAW[k].USD;if(x)got[k]={usd:x.PRICE,ch:x.CHANGEPCT24HOUR,src:'CryptoCompare'}})}catch(e){}
- try{const j=await J('https://min-api.cryptocompare.com/data/price?fsym=USD&tsyms=EUR');if(j.EUR>0)FX=j.EUR}catch(e){}
+ try{const j=await J(`https://api.coingecko.com/api/v3/simple/price?ids=${[...miss.map(k=>CG[k]),'usd-coin'].join(',')}&vs_currencies=usd,eur&include_24hr_change=true`);miss.forEach(k=>{const x=j[CG[k]];if(x&&x.usd)got[k]={usd:x.usd,ch:x.usd_24h_change,src:'CoinGecko'}});if(j['usd-coin']&&j['usd-coin'].eur>0)FX=j['usd-coin'].eur}catch(e){}
+ const m2=miss.filter(k=>!got[k]);
+ if(m2.length)try{const j=await J(`https://min-api.cryptocompare.com/data/pricemultifull?fsyms=${m2.join(',')}&tsyms=USD`);m2.forEach(k=>{const x=j.RAW&&j.RAW[k]&&j.RAW[k].USD;if(x)got[k]={usd:x.PRICE,ch:x.CHANGEPCT24HOUR,src:'CryptoCompare'}})}catch(e){}
+ if(!FX)try{const j=await J('https://min-api.cryptocompare.com/data/price?fsym=USD&tsyms=EUR');if(j.EUR>0)FX=j.EUR}catch(e){}
  if(Object.keys(got).length){Object.assign(PX,got);PXT=Date.now();vhPush()}pxPaint()}
 function pxStart(){pxPoll();setInterval(()=>{if(!document.hidden)pxPoll()},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-PXT>65000)pxPoll()})}
 
