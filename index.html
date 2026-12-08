@@ -1,377 +1,386 @@
-<!doctype html>
-<html lang="fr">
+<!DOCTYPE html>
+<html lang="en">
 <head>
 <meta charset="utf-8">
+<title>KASSA – Accept crypto payments</title>
+<meta name="claude:search" content="KASSA is a crypto payment platform in the spirit of Stripe. A merchant stores receiving addresses for Bitcoin, Ethereum, Solana, Hyperliquid and Monero, creates shareable payment links and issues VAT-aware invoices and receipts. Light interface in off-white and midnight blue, with interactive market charts.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Cortex</title>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <style>
-:root{color-scheme:dark;--bg:#000;--panel:#000;--ink:#fafafa;--mute:#8a8a8a;--line:#262626;--line2:#404040;--f:#0a0a0a;--hov:#111;--acc:#fff;--px:22px;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-*{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#2a2a2a transparent}
-html,body{height:100%;margin:0}
-body{background:#000;color:var(--ink);font:14px/1.5 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
-::selection{background:#fff;color:#000}
-.app{display:grid;grid-template-columns:400px 1fr;height:100%}
-aside{background:#000;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
-header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:18px var(--px);border-bottom:1px solid var(--line);margin-bottom:16px}
-h1{margin:0;font-size:15px;font-weight:600;letter-spacing:-.01em}
-header p{margin:0;color:var(--mute);font-size:13px}
-#sub::first-letter{text-transform:uppercase}
-#view{padding:4px var(--px) 28px;overflow:auto;flex:1}
-#view>*{animation:fade .16s ease both}
-@keyframes fade{from{opacity:0}to{opacity:1}}
-@media (prefers-reduced-motion:reduce){#view>*{animation:none}}
-button,input,textarea{font:inherit}
-input,textarea{width:100%;height:36px;padding:0 12px;color:var(--ink);background:var(--f);border:1px solid var(--line);border-radius:6px;transition:border-color .12s,box-shadow .12s}
-textarea{height:auto;min-height:120px;padding:9px 12px;line-height:1.5;resize:vertical}
-input::placeholder,textarea::placeholder{color:#5c5c5c}
-input:hover,textarea:hover{border-color:var(--line2)}
-input:focus,textarea:focus{outline:0;border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.12)}
-:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-input[type=range]{-webkit-appearance:none;appearance:none;height:20px;padding:0;border:0;background:none;cursor:pointer;box-shadow:none}
-input[type=range]::-webkit-slider-runnable-track{height:2px;background:#333;border-radius:1px}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-6px;border-radius:50%;background:#fff;border:0}
-input[type=range]::-moz-range-track{height:2px;background:#333;border-radius:1px}
-input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:0}
-input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px rgba(255,255,255,.28)}
-input[type=range]:focus-visible::-moz-range-thumb{box-shadow:0 0 0 4px rgba(255,255,255,.28)}
-.row{display:flex;gap:12px;align-items:center;margin-top:10px}
-.go{display:inline-flex;align-items:center;justify-content:center;height:36px;padding:0 16px;color:#000;background:#fff;border:1px solid #fff;border-radius:6px;font-weight:500;cursor:pointer;white-space:nowrap;transition:background .12s}
-.go:hover{background:#e2e2e2}.go:active{background:#cdcdcd}
-.nav button,.x,.chip{display:inline-flex;align-items:center;justify-content:center;height:28px;min-width:28px;padding:0 10px;font-size:13px;color:var(--ink);background:none;border:1px solid var(--line);border-radius:6px;cursor:pointer;transition:border-color .12s,background .12s}
-.nav button:hover,.x:hover,.chip:hover{border-color:var(--line2);background:var(--hov)}
-.nav{display:flex;align-items:center;gap:4px;margin-bottom:14px}
-.nav b{order:-1;margin-right:auto;font-size:15px;font-weight:600;letter-spacing:-.01em;text-transform:capitalize}
-.nav button{width:28px;padding:0;font-size:16px;line-height:1;color:var(--mute)}
-.nav button:hover{color:#fff}
-.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
-.wd{text-align:center;color:var(--mute);font-size:12px;font-weight:500;padding:6px 0 8px}
-.day{position:relative;aspect-ratio:1/.92;font-size:13px;color:var(--ink);background:none;border:0;border-radius:6px;cursor:pointer;transition:background .1s}
-.day:hover{background:#171717}
-.day.today{box-shadow:inset 0 0 0 1px #5c5c5c}
-.day.sel{background:#fff;color:#000;font-weight:600;box-shadow:none}
-.day i{position:absolute;bottom:5px;left:50%;width:3px;height:3px;margin-left:-1.5px;border-radius:50%;background:#fff}
-.day.sel i{background:#000}
-.sub{margin:20px 0 4px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;font-weight:600}
-.rows,.opts{display:flex;flex-direction:column;border-top:1px solid var(--line)}
-.rowitem,.opt{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;color:var(--ink);background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;cursor:pointer;transition:background .1s,box-shadow .1s}
-.rowitem{padding:11px 0}
-.opt{padding:14px 0}
-.rowitem:hover,.opt:hover{background:var(--hov);box-shadow:-10px 0 0 var(--hov),10px 0 0 var(--hov)}
-.opt span{display:flex;flex-direction:column;gap:1px}
-.opt b{font-weight:500}
-.opt small,.rowitem small{color:var(--mute);font-size:13px}
-.opt i{font-style:normal;color:var(--mute)}
-.rowitem .rt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rowitem small{white-space:nowrap}
-.crumb{display:flex;align-items:center;gap:8px;margin-bottom:16px;color:var(--mute);font-size:13px}
-.crumb button{color:var(--mute);background:none;border:0;padding:0;cursor:pointer}
-.crumb button:hover,.crumb button:last-of-type{color:var(--ink)}
-.ttl{margin:0 0 16px;font-size:18px;font-weight:600;letter-spacing:-.015em}
-.empty{margin:0;padding:28px 0;color:var(--mute);text-align:center}
-.hint2{color:var(--mute);margin:0}
-.ok{margin:0 0 16px;padding:9px 12px;font-size:13px;background:var(--f);border:1px solid var(--line);border-radius:6px}
-.ok::before{content:"✓";margin-right:8px}
-.fld{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;flex:1;min-width:0}
-.fld span{color:var(--mute);font-size:13px;font-weight:500}
-.two{display:flex;gap:12px}
-.top{display:flex;justify-content:space-between;gap:8px;align-items:center}
-.pct{min-width:40px;text-align:right;color:var(--mute)}
-.bar{height:2px;background:#2a2a2a;border-radius:1px;margin:14px 0 6px}
-.bar i{display:block;height:100%;background:#fff;border-radius:1px}
-#tabs{display:block;margin:0}
-.tiles{display:flex;flex-direction:column;overflow:hidden}
-#tabs .tiles{margin:6px var(--px) 0;background:var(--f);border:1px solid var(--line);border-radius:8px}
-.menubtn{display:flex;align-items:center;gap:10px;width:calc(100% - 2*var(--px));height:40px;margin:0 var(--px);padding:0 12px;color:var(--ink);background:var(--f);border:1px solid var(--line);border-radius:6px;font-weight:500;cursor:pointer;transition:border-color .12s}
-.menubtn span{flex:1;text-align:left}
-.menubtn svg{color:var(--mute);transition:transform .15s}
-.menubtn[aria-expanded="true"] svg{transform:rotate(180deg)}
-.menubtn:hover,.menubtn[aria-expanded="true"]{border-color:var(--line2)}
-.tile{display:flex;align-items:center;justify-content:space-between;width:100%;padding:11px 12px;text-align:left;color:var(--ink);background:none;border:0;border-bottom:1px solid var(--line);cursor:pointer}
-.tile:last-child{border-bottom:0}
-.tile b{display:flex;align-items:center;gap:8px;font-weight:500}
-.tile small{color:var(--mute)}
-.tile:hover{background:var(--hov)}
-.tile[aria-pressed="true"] b::after{content:"";width:5px;height:5px;border-radius:50%;background:#fff}
-.detail{position:absolute;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(360px,calc(100% - 32px));max-height:60%;overflow:auto;padding:16px;background:rgba(10,10,10,.92);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid var(--line2);border-radius:10px;box-shadow:0 16px 40px rgba(0,0,0,.6)}
-.detail[hidden]{display:none}
-.detail .kind{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:13px;font-weight:500}
-.detail h3{margin:10px 0 4px;font-size:17px;font-weight:600;letter-spacing:-.01em;overflow-wrap:anywhere}
-.detail .body{margin:10px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
-.detail .meta{margin:6px 0 0;color:var(--mute)}
-.detail .acts{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
-.detail .top{margin-top:12px}
-.detail .go{height:32px}
-main{position:relative;min-height:0}
-canvas{width:100%;height:100%;display:block;cursor:grab;touch-action:none;filter:blur(.6px)}
-.hint{position:absolute;right:16px;bottom:calc(14px + env(safe-area-inset-bottom,0px));color:var(--mute);font-size:12px;pointer-events:none}
-@media (max-width:800px){:root{--px:16px}.app{grid-template-columns:1fr;grid-template-rows:42% 58%}main{order:-1}aside{border-right:0;border-top:1px solid var(--line)}.detail{left:8px;right:8px;width:auto;max-height:75%}.hint{display:none}}
-</style>
+:root{--bg:#f6f6f4;--card:#fff;--ink:#0b0f1a;--mute:#667085;--line:#e4e4e0;--navy:#0f1b3d;--ok:#1f9d63;--warn:#0f1b3d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*::before,*::after{box-sizing:inherit}
+html{color-scheme:light}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:inherit}
+button,input,select,textarea{font:inherit}
+:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+.btn{display:inline-block;background:var(--navy);color:#fff;border:1px solid var(--navy);border-radius:8px;padding:9px 16px;font-weight:600;cursor:pointer;text-decoration:none}
+.btn:hover{background:#1b2c5e}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.ghost:hover{background:#ececE8}
+.btn.sm{padding:5px 10px;font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
+.mute{color:var(--mute)}
+h1,h2,h3{letter-spacing:-.02em;margin:0}
+label{display:block;font-weight:500;font-size:13px;margin:12px 0 4px}
+input,select,textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:9px 11px;background:#fff;color:var(--ink)}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1;min-width:150px}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;background:#eef0f4;color:var(--mute)}
+.pill.ok{background:#e6f5ed;color:var(--ok)}.pill.warn{background:#eef0f4;color:var(--navy)}
+/* landing */
+.top{display:flex;justify-content:space-between;align-items:center;max-width:1040px;margin:0 auto;padding:18px 20px}
+.logo{font-weight:700;font-size:20px;letter-spacing:.06em;text-decoration:none}
+.hero{max-width:1040px;margin:0 auto;padding:56px 20px 40px}
+.hero h1{font-size:clamp(36px,6vw,64px);line-height:1.04;max-width:700px}
+.hero p{font-size:18px;color:var(--mute);max-width:560px;margin:18px 0 26px}
+.coins{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;max-width:1040px;margin:0 auto;padding:0 20px}
+.sec{max-width:1040px;margin:0 auto;padding:48px 20px 0}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:16px}
+.ic{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:12px;margin-bottom:10px}
+footer{max-width:1040px;margin:56px auto 0;padding:24px 20px 40px;border-top:1px solid var(--line);color:var(--mute);font-size:13px}
+details{border-bottom:1px solid var(--line);padding:12px 0}summary{cursor:pointer;font-weight:600}
+/* app */
+.app{display:grid;grid-template-columns:210px 1fr;min-height:100vh}
+nav.side{background:#fff;border-right:1px solid var(--line);padding:20px 14px;display:flex;flex-direction:column;gap:4px}
+nav.side a{padding:8px 12px;border-radius:8px;text-decoration:none;color:var(--mute);font-weight:500}
+nav.side a.on{background:var(--bg);color:var(--ink)}
+main.pane{padding:26px;max-width:900px;width:100%}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:18px 0}
+.stat b{display:block;font-size:26px;letter-spacing:-.02em}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-weight:500}
+.scroll{overflow-x:auto}
+.bad{color:#c0392b;font-size:12px;margin-top:3px}.good{color:var(--ok);font-size:12px;margin-top:3px}
+.note{background:#eef0f4;border-radius:10px;padding:10px 14px;font-size:13px;color:var(--navy);margin:14px 0}
+.pay{max-width:480px;margin:40px auto;padding:0 16px}
+.coinbtns{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.coinbtns button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 12px;cursor:pointer;font-weight:600}
+.coinbtns button.on{border-color:var(--navy);background:var(--navy);color:#fff}
+code.addr{display:block;word-break:break-all;background:var(--bg);border-radius:8px;padding:10px;font-size:13px}
+@media(max-width:720px){.app{grid-template-columns:1fr}nav.side{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:10px}nav.side .logo{display:none}main.pane{padding:16px}}
+.chart{width:100%;height:auto;display:block;margin-top:8px}.up{color:var(--ok)}.down{color:#c0392b}.rcp{font:13px/1.5 "Courier New",monospace;width:320px;max-width:100%;margin:0 auto;background:#fff;padding:18px;border:1px dashed #999}.rcp hr{border:0;border-top:1px dashed #999}.r{display:flex;justify-content:space-between;gap:8px}.inv{background:#fff;border:1px solid var(--line);padding:28px;max-width:720px;margin:0 auto}.sub{font-size:12px}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;max-width:1040px;margin:32px auto 0;padding:0 20px}
+.lg{vertical-align:-3px;flex:none}.coins .card{display:flex;flex-direction:column}.coins .card>div:last-child{margin-top:auto!important;padding-top:12px}.coinbtns button{display:inline-flex;gap:6px;align-items:center}#lang{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);right:14px;z-index:50}#lang button{font:inherit}#lb{display:flex;align-items:center;gap:8px;background:#fff;color:var(--navy);border:1px solid var(--line);border-radius:999px;padding:6px 10px 6px 8px;font-size:13px;font-weight:600;cursor:pointer}#lb:hover{background:var(--bg)}#lm{position:absolute;right:0;top:calc(100% + 6px);min-width:150px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:4px;box-shadow:0 8px 24px rgba(15,27,61,.12)}#lm[hidden]{display:none}#lm button{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;color:var(--ink);padding:8px 10px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;text-align:left}#lm button:hover{background:var(--bg)}#lm button i{margin-left:auto;font-style:normal;color:var(--navy);visibility:hidden}#lm button[aria-selected=true]{font-weight:600}#lm button[aria-selected=true] i{visibility:visible}select{appearance:none;-webkit-appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%230f1b3d' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center/14px;padding-right:32px;cursor:pointer}select[multiple]{background-image:none;padding-right:11px}option:checked{background:var(--navy);color:#fff}input[type=checkbox]{accent-color:var(--navy)}input[type=number]{-moz-appearance:textfield}input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}input[type=date]{color-scheme:light}</style>
 </head>
 <body>
-<div class="app">
-<aside>
-  <header><h1>Cortex</h1><p id="sub"></p></header>
-  <div class="tiles" id="tabs"></div>
-  <div id="view"></div>
-</aside>
-<main><canvas id="c" aria-label="Buste abstrait en milliers de points reliés, cerveau, colonne et bassin, que l’on fait tourner en 3D"></canvas><div id="detail" class="detail" hidden></div></main>
-</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="sg" gradientUnits="userSpaceOnUse" x1="24" y1="70" x2="76" y2="28"><stop offset="0" stop-color="#DC1FFF"/><stop offset=".5" stop-color="#8E86F0"/><stop offset="1" stop-color="#00FFA3"/></linearGradient><symbol id="i-BTC" viewBox="0 0 24 24"><path fill="#F7931A" d="M23.638 14.904c-1.602 6.43-8.113 10.34-14.542 8.736C2.67 22.05-1.244 15.525.362 9.105 1.962 2.67 8.475-1.243 14.9.358c6.43 1.605 10.342 8.115 8.738 14.548zm-6.35-4.613c.24-1.59-.974-2.45-2.64-3.03l.54-2.153-1.315-.33-.525 2.107c-.345-.087-.705-.167-1.064-.25l.526-2.127-1.32-.33-.54 2.165q-.428-.1-.84-.2l-1.815-.45-.35 1.407s.975.225.955.236c.535.136.63.486.615.766l-1.477 5.92c-.075.166-.24.406-.614.314.015.02-.96-.24-.96-.24l-.66 1.51 1.71.426.93.242-.54 2.19 1.32.327.54-2.17c.36.1.705.19 1.05.273l-.51 2.154 1.32.33.545-2.19c2.24.427 3.93.257 4.64-1.774.57-1.637-.03-2.58-1.217-3.196.854-.193 1.5-.76 1.68-1.93h.01zm-3.01 4.22c-.404 1.64-3.157.75-4.05.53l.72-2.9c.896.23 3.757.67 3.33 2.37m.41-4.24c-.37 1.49-2.662.735-3.405.55l.654-2.64c.744.18 3.137.524 2.75 2.084z"/></symbol><symbol id="i-ETH" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#627EEA"/><path fill="#fff" d="M50 12.5 26.6 50.4 50 40.4zM26.6 55.4 50 68.6v18.7z"/><path fill="#C1CAF5" d="M50 12.5l23.4 37.9L50 40.4zM26.6 50.4 50 40.4v23.9zM73.4 55.4 50 68.6v18.7z"/><path fill="#8599EE" d="M73.4 50.4 50 40.4v23.9z"/></symbol><symbol id="i-SOL" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#000"/><path fill="url(#sg)" d="M33.7 27.8h41.6l-9.7 10.4H24zM24 43.9h41.6l9.7 10.4H33.7zM33.7 60h41.6l-9.7 10.4H24z"/></symbol><symbol id="i-XMR" viewBox="0 0 24 24"><path fill="#FF6600" d="M12 0C5.365 0 0 5.373 0 12.015c0 1.335.228 2.607.618 3.81h3.577V5.729L12 13.545l7.805-7.815v10.095h3.577c.389-1.203.618-2.475.618-3.81C24 5.375 18.635 0 12 0m-1.788 15.307-3.417-3.421v6.351H1.758C3.87 21.689 7.678 24 12 24s8.162-2.311 10.245-5.764h-5.04v-6.351l-3.386 3.421-1.788 1.79-1.814-1.79z"/></symbol><symbol id="i-HYPE" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#072723"/><path fill="#97FCE4" d="M12 5c-3 0-5 2.2-5 5 0 1.2.4 2 1 2.8.9 1.2 2.4 1.4 3.2.6.7-.7.9-1.7 1.8-1.7s1.3.8 1.3 2.1c0 1.6-1 2.7-2.3 3.4 3.3.3 6-2.2 6-5.6C18 7.2 15.5 5 12 5z"/></symbol></defs></svg>
+<div id="root"></div>
 <script>
-const $=id=>document.getElementById(id),R=Math.random,PI=Math.PI,gs=()=>(R()+R()+R()-1.5)/1.5;
-const COL=["#f4f1ff","#d4c8ff","#e4dcff","#ffffff","#ff9a3c","#4ade80","#f472b6","#9a94b8","#a78bfa","#a78bfa","#c4b5fd","#4ade80","#f472b6","#f1ecff","#3b9dff"];
-const CG=new Set([4,5,6,14]),GI=[4,14,5,6],ORD=[0,1,2,3,7,8,9,10,11,12,13,4,5,6,14];
-const G=COL.map(()=>({x:[],y:[],z:[],a:[],s:[],b:[]}));
-function P(g,x,y,z,a,s){if((g==0||g==1||g==7)&&R()<.25)g=8+((R()*5)|0);const o=G[g];o.x.push(x);o.y.push(y);o.z.push(z);o.a.push(a);o.s.push(s||1);o.b.push(0);return o}
-const zY=y=>{const t=Math.max(0,Math.min(1,(.6-y)/1.05));return Math.sin(3.1*PI*t)*(.032+.018*Math.sin(PI*t))},vy=i=>.6-i*.0457;
-// moelle et tronc cérébral
-for(let n=0;n<1900;n++){const y=.66-R()*1.13,a=R()*2*PI,rr=.004*Math.sqrt(R());P(13,rr*Math.cos(a),y,zY(y)+rr*Math.sin(a),.8,.9)}
-for(let n=0;n<450;n++){const t=Math.pow(R(),.8),y=.66+t*.145,sm=t*t*(3-2*t),rb=.004+.012*sm*(1+.2*Math.sin(PI*Math.min(1,t*1.2))),a=R()*2*PI,rr=rb*(.35+.65*Math.sqrt(R()));P(13,rr*Math.cos(a),y,zY(y)+.01*sm+rr*Math.sin(a),.7,.8)}
-// vertèbres
-for(let i=0;i<0;i++){const y=vy(i),z=zY(y),r=.032+.05*i/23;
- for(let k=0;k<2;k++)for(let j=0;j<30;j++){const a=j/30*2*PI;P(0,r*1.25*Math.cos(a),y+(k?-.014:.014)+gs()*.003,z+r*Math.sin(a),.9,1)}
- for(let j=0;j<9;j++){const t=j/8;P(0,gs()*.004,y-.02*t,z-r-.055*t,.8,1)}
- [-1,1].forEach(s=>{for(let j=0;j<7;j++)P(0,s*(r+.055*j/6),y+gs()*.004,z+gs()*.004,.7,1);
-  for(let j=0;j<10;j++){const t=j/9;P(7,s*(.01+(.13+R()*.05)*t),y-.05*t*t,z+gs()*.01,.35,.9)}})}
-// colonne réaliste
-for(let i=0;i<24;i++){const y=vy(i),z=zY(y),bw=.02+.05*Math.pow(i/23,1.2),zone=i<7?0:i<19?1:2,hh=.015;
- for(let k=0;k<2;k++)for(let j=0;j<26;j++){const a=j/26*2*PI;P(13,bw*1.2*Math.cos(a),y+(k?-hh:hh),z+bw*.85*Math.sin(a),.95,1.1)}
- for(let j=0;j<34;j++){const a=R()*2*PI;P(13,bw*1.2*Math.cos(a),y+(R()*2-1)*hh,z+bw*.85*Math.sin(a),.6,.9)}
- const za=z-bw*.85-.012;
- for(let j=0;j<18;j++){const a=j/17*PI;P(13,.02*Math.cos(a),y+hh*.5,za-.014*Math.sin(a),.9,1)}
- [-1,1].forEach(s=>{const T=zone==0?.03:zone==1?.045:.06;
-  for(let j=0;j<8;j++){const t=j/7;P(13,s*(bw*.9+T*t),y+hh*.5,za+.012-.006*t,.9,1)}
-  for(let j=0;j<6;j++){const t=j/5;P(7,s*(bw+.02+.1*t),y-.03*t*t,za+gs()*.004,.35,.9)}})}
-// côtes
-for(let k=0;k<12;k++){const i=7+k,y=vy(i),z=zY(y),rx=.1+.07*Math.sin((k+1)/13*PI),rz=.08+.05*Math.sin((k+1)/13*PI);
- [-1,1].forEach(s=>{for(let j=0;j<150;j++){const f=j/149*2.5,e=j%3?.004:.012;
-  P(0,s*rx*Math.sin(f)+gs()*e,y-.012-.06*f/2.5+gs()*e,z+rz*(1-Math.cos(f))+gs()*e,.8,.95)}})}
-for(let n=0;n<240;n++){const y=.3-R()*.5;P(0,gs()*.012,y,zY(y)+.22,.8,1)}
+const COINS=[
+ {k:'BTC',n:'Bitcoin',net:'Bitcoin',c:'#f7931a',re:/^(bc1[a-z0-9]{25,87}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})$/},
+ {k:'ETH',n:'Ethereum',net:'Ethereum (ERC-20)',c:'#627eea',re:/^0x[a-fA-F0-9]{40}$/},
+ {k:'SOL',n:'Solana',net:'Solana',c:'#7c3aed',re:/^[1-9A-HJ-NP-Za-km-z]{32,44}$/},
+ {k:'HYPE',n:'Hyperliquid',net:'Hyperliquid (HyperEVM)',c:'#0e9f8e',re:/^0x[a-fA-F0-9]{40}$/},
+ {k:'XMR',n:'Monero',net:'Monero',c:'#ff6600',re:/^[48][1-9A-HJ-NP-Za-km-z]{94}$/}
+];
+let S={merchant:'',cur:'EUR',wallets:{},links:[],invoices:[],tax:{status:'vat',siret:'',vatno:'',addr:'',contact:'',legal:'',mention:'',rates:[20,10,5.5,0]},products:[],tx:[],pending:[],seq:{tx:0,inv:0,rcp:0},cust:null,sellerOk:false,disc:[],gcs:[],mail:{url:"",from:"",auto:false}};
+try{const r=localStorage.getItem('kassa');if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+const save=()=>{try{localStorage.setItem('kassa',JSON.stringify(S))}catch(e){}};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const uid=()=>Math.random().toString(36).slice(2,9);
+const money=(n,c)=>new Intl.NumberFormat(lang()==='fr'?'fr-FR':'en',{style:'currency',currency:c||S.cur}).format(n);
+const lg=(k,z=18)=>`<svg class="lg" width="${z}" height="${z}" role="img" aria-label="${k}"><use href="#i-${k}"/></svg>`,dot=c=>lg(c.k,36).replace('class="lg"','class="lg" style="display:block;margin-bottom:10px"');
+const root=$('root');
+let payCoin=null,lastNonCoin='#home';
 
-// nuage diffus du torse et zone lombaire brillante
-for(let n=0;n<8000;n++){const y=.58-R()*1.0;P(7,gs()*.2,y,zY(y)+.06+gs()*.12,.14,1)}
+const vatOpts=()=>S.tax.rates.map(r=>`<option>${r}</option>`).join('');
+const r2=n=>Math.round(n*100)/100,pad=(n,l)=>String(n).padStart(l,'0'),myTx=()=>S.cust?S.tx.filter(t=>t.cust&&t.cust.email.toLowerCase()===S.cust.email.toLowerCase()):[];
+const ROLES={seller:[['dashboard','Dashboard'],['links','Payment Links'],['transactions','Transactions'],['customers','Customers'],['discounts','Discounts'],['gifts','Gift Cards'],['invoices','Invoices'],['receipts','Receipts'],['wallets','Wallets'],['markets','Crypto Markets'],['settings','Settings']],
+ customer:[['dashboard','Dashboard'],['wallet','My Wallet'],['payments','My Payments'],['transactions','Transactions'],['invoices','Invoices'],['receipts','Receipts'],['markets','Crypto Markets'],['settings','Settings']]};
+function route(){
+  const h=location.hash.slice(1)||'home';
+  clearInterval(coinTimer);
+  if(!h.startsWith('coin-'))lastNonCoin=location.hash||'#home';
+  if(h.startsWith('coin-'))return coinPage(h.slice(5));
+  if(h.startsWith('pay-'))return pay(h.slice(4));
+  if(h.startsWith('doc-'))return docPage(h.slice(4));
+  if(h.startsWith('signup-')){if(h==='signup-seller'){S.merchant=S.merchant||'My business';S.sellerOk=true;save();location.hash='#app-wallets'}else{if(S.cust&&!S.cust.guest){location.hash='#me'}else signup('customer')}return}
+  if(h==='privacy')return privacy();
+  if(h.startsWith('app'))return app(h.slice(4)||'dashboard','seller');
+  if(h.startsWith('me'))return app(h.slice(3)||'dashboard','customer');
+  home();
+}
+addEventListener('hashchange',route);
 
-// bassin sans jambes
-for(let n=0;n<480;n++){const t=R();P(0,gs()*(.07*(1-t)+.012)*.9,-.47-t*.22,-.016+.05*t*t+gs()*.012,.8,1)}
-[-1,1].forEach(s=>{
- for(let n=0;n<1800;n++){const u=R(),v=R();P(0,s*(.06+.17*u)+gs()*.006,-.62+.3*v*(1-.35*u*u),-.04+.12*u+.03*Math.sin(v*PI)+gs()*.008,.65,.9)}
- for(let n=0;n<260;n++){const u=R();P(0,s*(.06+.17*u),-.32-.105*u*u,-.04+.12*u,.95,1.1)}
- for(let n=0;n<80;n++){const a=R()*2*PI;P(0,s*(.22+gs()*.006),-.62+.035*Math.cos(a),.035*Math.sin(a),.9,1)}});
-for(let n=0;n<240;n++){const a=R()*2*PI;P(0,.075*Math.cos(a),-.66+.045*Math.sin(a),.1+gs()*.006,.8,1)}
-// bassin détaillé
-const ZS=y=>-.016+.05*Math.pow(Math.max(0,(-y-.47)/.22),2);
-for(let n=0;n<800;n++){const a=n/800*2*PI;P(0,.15*Math.cos(a)+gs()*.006,-.52-.04*Math.sin(a)+gs()*.006,-.02+.11*Math.sin(a)+gs()*.006,.9,1)}
-for(let y=-.5;y>-.66;y-=.04){const z=ZS(y)+.02;[-1,1].forEach(s=>{for(let n=0;n<16;n++){const a=n/16*2*PI;P(0,s*.035+.009*Math.cos(a),y+.009*Math.sin(a),z+gs()*.003,.9,.9)}})}
-for(let n=0;n<70;n++)P(0,gs()*.004,-.69+(n/69)*.05,.115+gs()*.004,.9,1.1);
-[-1,1].forEach(s=>{
- for(let n=0;n<300;n++){const u=R();P(0,s*(.07+.17*u)+gs()*.008,-.32-.105*u*u+gs()*.008,-.04+.12*u+.02*Math.sin(u*PI*2)+gs()*.008,.95,1.1)}
- for(let n=0;n<70;n++){const u=R()*2-1,ph=R()*2*PI,q=Math.sqrt(1-u*u);P(0,s*.235+q*Math.cos(ph)*.018,-.37+u*.018,.08+q*Math.sin(ph)*.018,.95,1.1)}
- for(let n=0;n<140;n++){const u=R()*2-1,ph=R()*2*PI,q=Math.sqrt(1-u*u);P(0,s*.1+q*Math.cos(ph)*.028,-.73+u*.028,-.03+q*Math.sin(ph)*.028,.9,1.1)}
- for(let n=0;n<100;n++){const t=n/99;P(0,s*(.1-.08*t)+gs()*.004,-.72+.03*t,-.03+.145*t+gs()*.004,.85,1)}
- for(let n=0;n<56;n++){const a=n/56*2*PI;P(0,s*.085+gs()*.003,-.66+.03*Math.cos(a),.06+.035*Math.sin(a),.8,.9)}
-});
-// cerveau
-for(let n=0;n<9000;n++){const s=n%2?-1:1,k=n>>1,u=(k+.5)/4500*2-1,ph=k*2.39996,q=Math.sqrt(1-u*u),r=R()<.93?1+gs()*.015:.88*Math.cbrt(R()),w=1+.12*Math.sin(13*u+5*ph)+.09*Math.sin(9*ph-7*u)+.06*Math.sin(23*u+3*ph);
- const x=s*.06+q*Math.cos(ph)*.1*r*w;if(x*s<.014)continue;P(2,x,.93+u*.13*r*w,.03+q*Math.sin(ph)*.19*r*w,.45,1.15)}
+function home(){
+  root.innerHTML=`
+  <div class="top"><a class="logo" href="#home">KASSA</a></div>
+  <section class="hero"><h1>Accept crypto payments. Simply.</h1>
+  <p>Create a link, share it, get paid straight to your own wallet. Customers pay from their own wallet and get a receipt and invoice.</p>
+  <a class="btn" href="#signup-seller">Get started as a seller</a> <a class="btn ghost" href="#signup-customer">Get started as a customer</a></section>
+  <div class="coins">${COINS.map(c=>`<a class="card" href="#coin-${c.k.toLowerCase()}" style="text-decoration:none">${dot(c)}<b>${c.n}</b><div class="mute">${c.k} · ${c.net}</div><div style="font-size:13px;font-weight:600;margin-top:6px">Live price →</div></a>`).join('')}</div>
+  <div class="two"><div class="card"><span class="pill">For sellers</span><h3 style="margin:8px 0">Get paid, stay compliant</h3><p class="mute">Payment links, 5 wallets, customer records, VAT-aware invoices and receipts.</p><a class="btn sm" href="#signup-seller">Start selling</a></div>
+  <div class="card"><span class="pill">For customers</span><h3 style="margin:8px 0">Pay and keep every proof</h3><p class="mute">One place for your payments, invoices and receipts, and the merchants you paid. You keep your keys.</p><a class="btn ghost sm" href="#signup-customer">Create my account</a></div></div>
+  <section class="sec" id="how"><h2>How KASSA works</h2><div class="grid3">
+   <div class="card"><b>1. Add your addresses</b><p class="mute">Paste your receiving address for each coin. Funds go directly to you; KASSA never holds your keys.</p></div>
+   <div class="card"><b>2. Create a payment link</b><p class="mute">Set a product, a price excl. VAT, a VAT rate and the coins you accept. You get a unique link.</p></div>
+   <div class="card"><b>3. Get paid and invoice</b><p class="mute">Your customer picks a coin on a clean payment page and may share their details with consent.</p></div></div></section>
+  <section class="sec"><h2>Security</h2><p class="mute" style="max-width:640px">Non-custodial by design: no private keys or seed phrases are ever stored. A payment is only valid once the transaction is verified on its network, never on a screenshot or a customer’s word.</p></section>
+  <section class="sec"><h2>FAQ</h2>
+   <details><summary>Does KASSA hold my funds?</summary><p class="mute">No. Payments are sent to the addresses the seller configures. An in-app balance would require a regulated custody provider and is not offered.</p></details>
+   <details><summary>Does an invoice mean my taxes are declared?</summary><p class="mute">No. KASSA PDFs/pages are not a certified e-invoice and nothing is filed with the tax authorities.</p></details>
+   <details><summary>Which coins are supported?</summary><p class="mute">Bitcoin, Ethereum, Solana, Hyperliquid and Monero.</p></details></section>
+  <footer>© KASSA · Terms · <a href="#privacy">Privacy</a> · Legal notice</footer>`;
+}
+function signup(role){
+  const s=role==='seller';
+  root.innerHTML=`<div class="top"><a class="logo" href="#home">KASSA</a></div><div class="pay"><div class="card"><h2>${s?'Create your seller account':'Create your customer account'}</h2>
+  ${s?'<label for="a1">Business name</label><input id="a1"><label for="a2">E-mail</label><input id="a2" type="email">':'<div class="row"><div><label for="a1">First name</label><input id="a1" autocomplete="given-name"></div><div><label for="a3">Last name</label><input id="a3" autocomplete="family-name"></div></div><label for="a2">E-mail</label><input id="a2" type="email" autocomplete="email"><label for="a4">Phone number</label><input id="a4" type="tel" autocomplete="tel"><label for="a7">Date of birth (18+ only)</label><input id="a7" type="date" max="'+(()=>{const d=new Date();d.setFullYear(d.getFullYear()-18);return d.toISOString().slice(0,10)})()+'" min="1900-01-01">'}
+  <label style="display:flex;gap:8px;font-weight:400"><input id="ok" type="checkbox" style="width:auto">I accept the <a href="#privacy">privacy policy</a>.</label>
+  <div style="margin-top:14px"><button class="btn" id="go">Create account</button> <span id="err" class="bad"></span></div></div></div>`;
+  $('go').onclick=()=>{const v=i=>$(i)?$(i).value.trim():'',E=m=>$('err').textContent=m;
+    if(!/^\S+@\S+\.\S+$/.test(v('a2')))return E('Enter a valid e-mail.');if(!$('ok').checked)return E('Accept the privacy policy.');
+    if(s){if(!v('a1'))return E('Business name is required.');S.merchant=v('a1');S.sellerOk=true;S.tax.contact=S.tax.contact||v('a2');save();location.hash='#app-wallets'}
+    else{if(!v('a1')||!v('a3'))return E('First and last name are required.');if(v('a4').replace(/\D/g,'').length<6)return E('Enter a valid phone number.');
+      const bd=v('a7');if(!bd)return E('Date of birth is required.');const b=new Date(bd+'T00:00:00'),n=new Date();if(isNaN(b))return E('Enter a valid date of birth.');let ag=n.getFullYear()-b.getFullYear();if(n.getMonth()<b.getMonth()||(n.getMonth()===b.getMonth()&&n.getDate()<b.getDate()))ag--;if(ag<18)return E('You must be at least 18 years old to create an account.');
+      S.cust={first:v('a1'),last:v('a3'),email:v('a2'),phone:v('a4'),birth:bd};save();location.hash='#me'}};
+}
+function privacy(){
+  root.innerHTML=`<div class="top"><a class="logo" href="#home">KASSA</a></div><div class="sec" style="max-width:700px"><h1>Privacy policy</h1>
+  <p class="mute">Data collected: details you type (name, e-mail, optional phone, billing address). They are shared with a merchant only after payment validation and with your consent. Purpose: receipt, invoice, customer relationship. You can access, export, correct or delete your account data in your settings; accounting records must be kept by the merchant for the legal retention period. No data is taken from other sources.</p></div>`;
+}
+function markets(p){p.innerHTML=`<h1>Crypto Markets</h1><div class="coins" style="padding:16px 0 0">${COINS.map(c=>`<a class="card" href="#coin-${c.k.toLowerCase()}" style="text-decoration:none">${dot(c)}<b>${c.n}</b><div class="mute">${c.k}</div><div style="font-size:13px;font-weight:600;margin-top:6px">Price and chart →</div></a>`).join('')}</div>`}
+function app(tab,role){
+  const T=ROLES[role],pre=role==='seller'?'app':'me',[a,...r]=tab.split('-'),sub=r.join('-');
+  if(role==='customer'&&(!S.cust||S.cust.guest))return location.hash='#signup-customer';
+  if(role==='seller'&&!S.sellerOk&&!S.merchant)return location.hash='#signup-seller';
+  root.innerHTML=`<div class="app"><nav class="side"><a class="logo" href="#home" style="margin-bottom:6px">KASSA</a><span class="pill" style="margin:0 12px 8px;align-self:flex-start">${role}</span><a href="#home">← Home</a>${T.map(t=>`<a href="#${pre}-${t[0]}" class="${t[0]===a?'on':''}">${t[1]}</a>`).join('')}</nav><main class="pane" id="pane"></main></div>`;
+  const F=role==='seller'?{dashboard,links,transactions,customers,discounts,gifts,invoices,receipts,wallets,markets,settings}:{dashboard:cDash,wallet:cWallet,payments:cTx,transactions:cTx,invoices:invoices,receipts:receipts,markets,settings:cSet};
+  S.role=role;(F[a]||F.dashboard)($('pane'),sub);
+}
+const mailTo=(t,k)=>{const d=location.href.split('#')[0]+'#doc-'+k+'-'+t.id;return 'mailto:'+encodeURIComponent(t.cust?.email||'')+'?subject='+encodeURIComponent((k==='inv'?'Invoice ':'Receipt ')+t[k]+' - '+t.m.name)+'&body='+encodeURIComponent(`Thank you for your payment to ${t.m.name}.\n${t.item} x${t.qty}\nTotal: ${t.ttc} ${t.cur}\nPaid with: ${t.amt} ${t.coin}\nDate: ${new Date(t.date).toLocaleString()}\nDocument: ${d}`)};
+const DOCS=t=>`<a class="btn ghost sm" href="#doc-inv-${t.id}">Invoice</a> <a class="btn ghost sm" href="#doc-rcp-${t.id}">Receipt</a>${t.cust?` <a class="btn ghost sm" href="${mailTo(t,'inv')}">Resend invoice</a> <a class="btn ghost sm" href="${mailTo(t,'rcp')}">Resend receipt</a>`:''}`;
+const txTable=rows=>rows.length?`<table><thead><tr><th>No.</th><th>Customer</th><th>Item</th><th>Total</th><th>Crypto</th><th>Documents</th></tr></thead><tbody>${rows.map(t=>`<tr><td>${t.no}<div class="mute sub">${new Date(t.date).toLocaleDateString()}</div></td><td>${t.cust?`<a href="#app-customers-${encodeURIComponent(t.cust.email)}">${esc(t.cust.first+' '+t.cust.last)}</a>`:'<span class="mute">Not provided</span>'}</td><td>${esc(t.item)} ×${t.qty}<div class="mute sub">${esc(t.m.name)}</div></td><td>${money(t.ttc,t.cur)}</td><td>${lg(t.coin,16)} ${t.amt} ${t.coin}<div class="mute sub">Unverified</div></td><td style="white-space:nowrap">${DOCS(t)}</td></tr>`).join('')}</tbody></table>`:'<p class="mute">Nothing yet.</p>';
+function docBody(k,t){const m=t.m,dt=new Date(t.date).toLocaleString(),c=t.cust,r=(a,b)=>`<div class="r"><span>${a}</span><span>${b}</span></div>`,M=n=>money(n,t.cur),
+ head=`${esc(m.name||'Merchant')}<br>${esc(m.addr||'')}<br>${m.siret?'SIRET '+esc(m.siret):''} ${m.vatno?'· VAT '+esc(m.vatno):''}<br>${esc(m.contact||'')}`,
+ st=t.verified?'CONFIRMED':'RECORDED MANUALLY, NOT VERIFIED ON-CHAIN',fx=t.mention?`<p class="sub">${esc(t.mention)}</p>`:'',cl=c?esc(c.first+' '+c.last)+'<br>'+esc(c.email)+(c.addr?'<br>'+esc(c.addr):''):'—';
+ if(k==='rcp')return `<div class="rcp"><div style="text-align:center"><b>KASSA — PAYMENT RECEIPT</b><br>${head}</div><hr>${r('Receipt',t.rcp)}${r('Transaction',t.no)}${r('Order',esc(t.order||'-'))}${r('Date',dt)}${c?r('Customer',esc(c.first+' '+c.last)):''}<hr>${esc(t.item)}<br>${t.qty} x ${M(t.unit)} HT<hr>${r('Total HT',M(t.ht))}${r('VAT ('+t.vat+'%)',M(t.vatAmt))}<b>${r('TOTAL TTC',M(t.ttc))}</b><hr>${t.dc||t.gc?r('Discount / Gift card',dcl(t,1)):''}${r('Paid with',lg(t.coin,14)+' '+t.coin)}${r('Amount',t.amt+' '+t.coin)}${r('Value then',money(t.eurv,'EUR'))}${r('Network',esc(t.net))}<div style="word-break:break-all">Tx: ${esc(t.txid)}</div>${r('Status',st)}${fx}</div>`;
+ return `<div class="inv"><div class="row"><div><h2>INVOICE</h2><b>${t.inv}</b><div class="mute sub">${dt}</div></div><div class="sub" style="text-align:right">${head}</div></div><p class="sub mute" style="margin-top:20px">Billed to</p><p>${cl}</p>
+ <table><thead><tr><th>Description</th><th>Qty</th><th>Unit HT</th><th>VAT</th><th>Total HT</th></tr></thead><tbody><tr><td>${esc(t.item)}</td><td>${t.qty}</td><td>${M(t.unit)}</td><td>${t.vat}%</td><td>${M(t.ht)}</td></tr></tbody></table>
+ <div style="text-align:right">${'Total HT: '+M(t.ht)}<br>${'VAT: '+M(t.vatAmt)}<br><b>Total TTC: ${M(t.ttc)}</b></div>${fx}<p class="sub">${dcl(t)}Payment: ${lg(t.coin,14)} ${t.amt} ${t.coin} on ${esc(t.net)} (≈ ${money(t.eurv,'EUR')} at payment)<br>Blockchain reference: <span style="word-break:break-all">${esc(t.txid)}</span><br>Status: ${st}</p>${m.legal?`<p class="sub mute">${esc(m.legal)}</p>`:''}<p class="sub mute">Not a certified electronic invoice under the French e-invoicing reform.</p></div>`}
+function docPage(h){const k=h.slice(0,3),t=S.tx.find(x=>x.id===h.slice(4));
+  root.innerHTML=`<div class="top"><a class="logo" href="#home">KASSA</a><a class="btn ghost sm" href="#" onclick="history.back();return false">← Back</a></div><div style="padding:0 16px 40px">${t?docBody(k,t)+(t.cust?`<p style="text-align:center"><a class="btn sm" href="${mailTo(t,k)}">${k==='inv'?'Resend invoice':'Resend receipt'}</a></p>`:''):'<p class="mute" style="text-align:center">Document not found in this browser.</p>'}</div>`}
+function docList(p,title,k,rows){p.insertAdjacentHTML('beforeend',`<div class="card scroll" style="margin-top:14px"><h3>${title}</h3>${rows.length?`<table><tbody>${rows.map(t=>`<tr><td>${t[k]}<div class="mute sub">${new Date(t.date).toLocaleDateString()}</div></td><td>${money(t.ttc,t.cur)}</td><td style="white-space:nowrap"><a class="btn ghost sm" href="#doc-${k}-${t.id}">View</a>${t.cust?` <a class="btn ghost sm" href="${mailTo(t,k)}">${k==='inv'?'Resend invoice':'Resend receipt'}</a>`:''}</td></tr>`).join('')}</tbody></table>`:'<p class="mute">Nothing yet.</p>'}</div>`)}
+const docRows=()=>S.role==='customer'?myTx():S.tx;
+function invoices(p){if(S.role==='customer'){p.innerHTML='<h1>Invoices</h1>';return docList(p,'Issued invoices','inv',docRows())}invoicesDrafts(p);docList(p,'Issued invoices (from recorded payments)','inv',S.tx)}
+function receipts(p){p.innerHTML='<h1>Receipts</h1>';docList(p,'Payment receipts','rcp',docRows())}
+function customers(p,sub){const m={};S.tx.forEach(t=>{if(t.cust){const e=t.cust.email.toLowerCase();(m[e]=m[e]||{c:t.cust,tx:[]}).tx.push(t)}});
+  if(sub){const x=m[decodeURIComponent(sub).toLowerCase()];if(!x)return p.innerHTML='<h1>Customers</h1><p class="mute">Not found.</p>';const c=x.c;
+    return p.innerHTML=`<a href="#app-customers" class="mute">← Customers</a><h1>${esc(c.first+' '+c.last)}</h1><div class="card"><p>${esc(c.email)}${c.phone?' · '+esc(c.phone):''}<br>${esc(c.addr||'No billing address provided')}</p><span class="mute sub">Details shared by the customer with consent. Total spent: ${x.tx.map(t=>money(t.ttc,t.cur)).join(' + ')}</span></div><div class="card scroll" style="margin-top:14px"><h3>Purchases, invoices and receipts</h3>${txTable(x.tx)}</div>${mailBox(x.tx)}`}
+  const L=Object.values(m);p.innerHTML=`<h1>Customers</h1><div class="card scroll" style="margin-top:14px">${L.length?`<table><thead><tr><th>Name</th><th>E-mail</th><th>Phone</th><th>Purchases</th></tr></thead><tbody>${L.map(x=>`<tr><td><a href="#app-customers-${encodeURIComponent(x.c.email)}">${esc(x.c.first+' '+x.c.last)}</a></td><td>${esc(x.c.email)}</td><td>${esc(x.c.phone||'—')}</td><td>${x.tx.length}</td></tr>`).join('')}</tbody></table>`:'<p class="mute">No customers yet. Details appear here when a customer shared them on a payment page and you record the validated payment.</p>'}</div>`}
+function transactions(p){
+  p.innerHTML=`<div class="row" style="align-items:center"><h1>Transactions</h1><div style="text-align:right"><button class="btn" id="nt">Record a payment</button></div></div>${proto()}<div id="form"></div><div class="card scroll" style="margin-top:14px">${txTable(S.tx)}</div>`;
+  $('nt').onclick=()=>{if(!S.links.length)return $('form').innerHTML='<div class="note">Create a payment link first.</div>';
+    $('form').innerHTML=`<div class="card" style="margin-top:14px"><div class="note">Check the transaction on a block explorer before recording it.</div>
+    <div class="row"><div><label for="tl">Payment link</label><select id="tl">${S.links.map(l=>`<option value="${l.id}">${esc(l.name)}</option>`).join('')}</select></div><div><label for="tp">Customer details (shared with consent)</label><select id="tp"><option value="">None</option>${S.pending.map(q=>`<option value="${q.id}">${esc(q.first+' '+q.last+' · '+q.email)}</option>`).join('')}</select></div></div>
+    <div class="row"><div><label for="tq">Quantity</label><input id="tq" type="number" min="1" value="1"></div><div><label for="tu">Unit price excl. VAT (open-amount links)</label><input id="tu" type="number" min="0" step="0.01"></div><div><label for="tc">Coin</label><select id="tc">${COINS.map(c=>`<option>${c.k}</option>`).join('')}</select></div></div>
+    <div class="row"><div><label for="ta">Amount received (crypto)</label><input id="ta" type="number" min="0" step="any"></div><div><label for="te">Value in EUR at payment</label><input id="te" type="number" min="0" step="0.01"></div></div><label for="tx">Blockchain transaction ID</label><input id="tx">
+    <div style="margin-top:16px"><button class="btn" id="go">Save and generate documents</button> <span id="err" class="bad"></span></div></div>`;
+    $('go').onclick=()=>{const l=S.links.find(x=>x.id===$('tl').value),q=Math.max(1,+$('tq').value||1),vat=S.tax.status==='vat'?l.vat||0:0,unit=+$('tu').value||(l.amount?r2(l.amount/(1+vat/100)):0),amt=+$('ta').value,eurv=+$('te').value,txid=$('tx').value.trim();
+      if(!(unit>0))return $('err').textContent='Enter a unit price excl. VAT.';if(!(amt>0)||!(eurv>0)||!txid)return $('err').textContent='Crypto amount, EUR value and transaction ID are required.';
+      const k=$('tc').value,pe=S.pending.find(x=>x.id===$('tp').value),yr=new Date().getFullYear(),ht0=r2(unit*q),ttc0=r2(ht0*(1+vat/100)),dd=pe&&pe.dc&&S.disc.find(x=>x.id===pe.dc.id),dof=dd&&!dcErr(dd,l,ttc0)?dcOff(dd,ttc0):0,gg=pe&&pe.gcd&&S.gcs.find(x=>x.code===pe.gcd.code),gcx=gg&&!gcErr(gg)?{code:gg.code,amt:r2(Math.min(gg.bal,ttc0-dof))}:null,ht=ttc0?r2(ht0*(ttc0-dof)/ttc0):0,va=r2(ht*vat/100),sq=S.seq;
+      S.tx.unshift({id:uid(),linkId:l.id,no:`TX-${yr}-${pad(++sq.tx,5)}`,inv:`FA-${yr}-${pad(++sq.inv,5)}`,rcp:`TK-${yr}-${pad(++sq.rcp,5)}`,order:l.ref||'',item:l.name,qty:q,unit,vat,ht,vatAmt:va,ttc:r2(ht+va),cur:l.cur,coin:k,amt,eurv,net:COINS.find(c=>c.k===k).net,txid,date:Date.now(),verified:false,dc:dof?{code:dd.code,off:dof}:null,gc:gcx,
+        mention:S.tax.status==='vat'?'':S.tax.mention,cust:pe?{first:pe.first,last:pe.last,email:pe.email,phone:pe.phone,addr:pe.addr}:null,m:{name:S.merchant,addr:S.tax.addr,siret:S.tax.siret,vatno:S.tax.vatno,contact:S.tax.contact,legal:S.tax.legal}});
+      if(dof){dd.used++;dd.uses.push({d:Date.now(),order:sq.tx})}if(gcx){gg.bal=r2(gg.bal-gcx.amt);gg.hist.push({d:Date.now(),amt:gcx.amt,order:S.tx[0].no})}
+      S.pending=S.pending.filter(x=>x!==pe);save();if(S.mail.auto&&S.mail.url&&pe)['inv','rcp'].forEach(k=>sendDoc(S.tx[0],k,pe.email));transactions(p)}};
+}
+function cDash(p){const t=myTx(),ms=[...new Set(t.map(x=>x.m.name))];p.innerHTML=`<h1>Hello ${esc(S.cust.first)}</h1><div class="stats"><div class="card stat"><span class="mute">Payments</span><b>${t.length}</b></div><div class="card stat"><span class="mute">Merchants</span><b>${ms.length}</b></div></div><div class="card"><h3>Merchants you paid</h3><p class="mute">${ms.length?ms.map(esc).join(', '):'None yet.'}</p></div><div class="card" style="margin-top:14px"><h3>Accepted coins</h3><p class="mute">${COINS.map(c=>`<a href="#coin-${c.k.toLowerCase()}">${c.k}</a>`).join(' · ')}</p></div>`}
+function cWallet(p){p.innerHTML=`<h1>My Wallet</h1><div class="card"><h3>Method A · Pay from your own wallet (available)</h3><p class="mute">Open a merchant’s KASSA link, pick a coin and send from the wallet you control. KASSA never sees your keys.</p></div><div class="card" style="margin-top:14px"><h3>Method B · In-app balance (not available)</h3><p class="mute">Holding customer funds is custody of crypto-assets. It needs a licensed provider (PSAN/CASP under MiCA) and a security review, so no balance or deposit is shown. The data model keeps room for it: a wallet record with a provider reference, added later without changing payments.</p></div>`}
+function cTx(p){p.innerHTML=`<h1>My payments</h1><div class="card scroll" style="margin-top:14px">${txTable(myTx())}</div>`}
+function cSet(p){const c=S.cust;p.innerHTML=`<h1>Settings</h1><div class="card"><div class="row"><div><label for="s1">First name</label><input id="s1" value="${esc(c.first)}"></div><div><label for="s2">Last name</label><input id="s2" value="${esc(c.last)}"></div></div><label for="s3">E-mail</label><input id="s3" value="${esc(c.email)}"><label for="s4">Phone</label><input id="s4" value="${esc(c.phone)}"><label for="s5">Country</label><input id="s5" value="${esc(c.country)}"><label for="s6">Display currency</label><select id="s6"><option ${S.cur==='EUR'?'selected':''}>EUR</option><option ${S.cur==='USD'?'selected':''}>USD</option></select>
+  <div style="margin-top:16px"><button class="btn" id="sv">Save</button> <button class="btn ghost" id="ex">Copy my data (JSON)</button> <button class="btn ghost" id="dl">Delete my account</button> <span id="ok" class="good"></span></div></div>`;
+  $('sv').onclick=()=>{S.cust={...S.cust,first:$('s1').value.trim(),last:$('s2').value.trim(),email:$('s3').value.trim(),phone:$('s4').value.trim(),country:$('s5').value.trim()};S.cur=$('s6').value;save();$('ok').textContent='Saved'};
+  $('ex').onclick=()=>navigator.clipboard.writeText(JSON.stringify({profile:S.cust,payments:myTx()},null,1)).then(()=>$('ok').textContent='Copied').catch(()=>$('ok').textContent='Copy failed');
+  $('dl').onclick=()=>{if($('dl').dataset.c){S.cust=null;save();location.hash='#home'}else{$('dl').dataset.c=1;$('dl').textContent='Click again to confirm'}}}
+function proto(){return ''}
 
+function dashboard(p){
+  const n=COINS.filter(c=>S.wallets[c.k]).length;
+  p.innerHTML=`<h1>Dashboard</h1>${proto()}
+  <div class="stats"><div class="card stat"><span class="mute">Payments received</span><b>${money(S.tx.reduce((a,t)=>a+t.ttc,0))}</b></div>
+  <div class="card stat"><span class="mute">Transactions</span><b>${S.tx.length}</b></div>
+  <div class="card stat"><span class="mute">Awaiting payment</span><b>0</b></div>
+  <div class="card stat"><span class="mute">Wallets configured</span><b>${n}/5</b></div></div>
+  <div class="card"><h3>Recent transactions</h3><p class="mute">Nothing yet. ${n<5?'Start by <a href="#app-wallets">adding your wallet addresses</a>.':'Create your first <a href="#app-links">payment link</a>.'}</p></div>`;
+}
 
-for(let k=0;k<24;k++){const A=[gs()*.05,.93+gs()*.04,gs()*.07],u=R()*2-1,ph=R()*2*PI,q=Math.sqrt(1-u*u),B=[q*Math.cos(ph)*.17,.93+u*.13,q*Math.sin(ph)*.19];
- for(let j=0;j<10;j++){const t=j/9;P(2,A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t,A[2]+(B[2]-A[2])*t,.8,2)}}
-// base du crâne, atlas (C1) et axis (C2) : l'os qui relie le cerveau à la colonne
-{const K=.65,b=(x,y,z,a,s)=>P(13,x*K+gs()*.001,y+gs()*.001,z*K+gs()*.001,a||.8,s||.9),
- E=(cx,cy,cz,rx,ry,rz,n)=>{for(let i=0;i<n;i++){const u=R()*2-1,ph=R()*2*PI,q=Math.sqrt(1-u*u);b(cx+q*Math.cos(ph)*rx,cy+u*ry,cz+q*Math.sin(ph)*rz)}},
- Rg=(cx,cy,cz,rx,rz,n,a0,a1)=>{for(let j=0;j<n;j++){const a=a0+(a1-a0)*j/Math.max(1,n-1);b(cx+rx*Math.cos(a),cy,cz+rz*Math.sin(a))}},
- Ln=(x0,y0,z0,x1,y1,z1,n)=>{for(let j=0;j<n;j++){const t=j/Math.max(1,n-1);b(x0+(x1-x0)*t,y0+(y1-y0)*t,z0+(z1-z0)*t)}};
- // plancher du crâne autour du trou occipital
- for(let n=0;n<260;n++){const r=Math.sqrt(R()),a=R()*2*PI,x=.1*r*Math.cos(a),z=.02+.12*r*Math.sin(a);if((x/.024)**2+((z+.008)/.03)**2<1.2)continue;b(x,.75+.035*r*r,z,.35,.8)}
- Rg(0,.752,-.008,.024,.03,30,0,2*PI);
- [-1,1].forEach(s=>{E(s*.02,.746,.012,.008,.005,.014,18);Ln(s*.007,.752,.024,s*.009,.79,.12,10)});
- Ln(0,.752,.024,0,.792,.125,16);Ln(0,.752,-.038,0,.795,-.125,16);
- for(let j=0;j<26;j++){const x=-.09+.18*j/25,k=(x/.09)**2;b(x,.775+.012*(1-k),-.11+.04*k,.8)}
- // atlas
- const ay=.715;
- Rg(0,ay+.004,-.002,.03,.032,22,0,2*PI);Rg(0,ay-.004,-.002,.03,.032,22,0,2*PI);
- E(0,ay,.034,.008,.007,.005,14);E(0,ay,-.037,.006,.006,.006,12);
- [-1,1].forEach(s=>{E(s*.03,ay,0,.011,.009,.013,20);for(const z of[-.008,.008])Ln(s*.038,ay,z,s*.07,ay-.003,z*1.2,6)});
- // axis, avec sa dent (apophyse odontoïde) qui monte dans l'anneau de l'atlas
- const xy=.665;
- Rg(0,xy+.012,.02,.022,.015,20,0,2*PI);Rg(0,xy-.012,.02,.022,.015,20,0,2*PI);
- for(let j=0;j<16;j++){const a=R()*2*PI;b(.022*Math.cos(a),xy+(R()*2-1)*.012,.02+.015*Math.sin(a))}
- for(let l=0;l<9;l++){const t=l/8;Rg(0,xy+.01+.045*t,.02,.0085*(1-.35*t),.0085*(1-.35*t),7,0,2*PI)}
- E(0,xy+.057,.02,.005,.004,.005,10);
- Rg(0,xy+.012,.02,.028,.045,16,PI,2*PI);Rg(0,xy-.004,.02,.028,.045,16,PI,2*PI);
- [-1,1].forEach(s=>{E(s*.03,xy+.014,.005,.011,.005,.011,14);Ln(s*.022,xy+.01,.018,s*.03,xy+.014,.005,5);Ln(s*.03,xy-.004,.005,s*.048,xy-.014,.005,6)})}
+function wallets(p){
+  p.innerHTML=`<h1>Wallets</h1><p class="mute">Paste the address where you want to receive each coin. Never enter a private key or seed phrase.</p>
+  <div class="card">${COINS.map(c=>`<label for="w${c.k}">${lg(c.k,16)} ${c.n} (${c.k}) · ${c.net}</label><div class="row" style="flex-wrap:nowrap"><input id="w${c.k}" value="${esc(S.wallets[c.k]||'')}" autocomplete="off" spellcheck="false"><button class="btn sm" data-k="${c.k}" style="flex:none">Save</button></div><div id="m${c.k}"></div>`).join('')}</div>`;
+  const chk=k=>{const c=COINS.find(x=>x.k===k),v=$('w'+k).value.trim(),m=$('m'+k);
+    if(!v){m.innerHTML=S.wallets[k]?'':'<div class="mute" style="font-size:12px">Not configured</div>';return false}
+    const ok=c.re.test(v);m.innerHTML=ok?'<div class="good">Valid format</div>':'<div class="bad">This does not look like a valid '+c.n+' address.</div>';return ok};
+  COINS.forEach(c=>{chk(c.k);$('w'+c.k).addEventListener('input',()=>chk(c.k))});
+  p.querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k,v=$('w'+k).value.trim();
+    if(!v){delete S.wallets[k];save();chk(k);$('m'+k).innerHTML='<div class="mute" style="font-size:12px">Address removed</div>';return}
+    if(chk(k)){S.wallets[k]=v;save();$('m'+k).innerHTML='<div class="good">Saved and valid</div>'}});
+}
 
-[].forEach(s=>{for(let n=0;n<44;n++){const a=n/44*2*PI;P(0,s*.06+.03*Math.cos(a),.84+.026*Math.sin(a),.2+gs()*.004,.9,1)}
- for(let n=0;n<40;n++){const t=n/39;P(0,s*(.07+.015*t)+gs()*.003,.8-.04*t,.1+.1*(1-t)+gs()*.004,.6,.9)}
- for(let n=0;n<30;n++){const t=n/29;P(0,s*.08+gs()*.003,.66+.14*t,.03+.02*t,.6,.9)}
- for(let n=0;n<700;n++){let u=R(),v=R();if(u+v>1){u=1-u;v=1-v}const y=.3+.03*u-.28*v;P(0,s*(.07+.19*u+.02*v),y,zY(y)-.11+.03*u+gs()*.006,.6,.9)}
- for(let n=0;n<260;n++){const t=R(),y=.3-t*.45;P(0,s*(.275+.03*t)+gs()*.006,y,zY(.3)+.08+gs()*.006,.8*(1-.6*t),1)}
- for(let n=0;n<110;n++){const u=R()*2-1,ph=R()*2*PI,q=Math.sqrt(1-u*u);P(0,s*.275+q*Math.cos(ph)*.025,.31+u*.025,zY(.3)+.08+q*Math.sin(ph)*.025,.8,1)}});
+function links(p){
+  p.innerHTML=`<div class="row" style="align-items:center"><h1>Payment Links</h1><div style="text-align:right"><button class="btn" id="nl">Create Payment Link</button></div></div>
+  <div id="form"></div>
+  <div class="card scroll" style="margin-top:14px">${S.links.length?`<table><thead><tr><th>Name</th><th>Amount</th><th>Coins</th><th>Status</th><th></th></tr></thead><tbody>${S.links.map(l=>`<tr><td>${esc(l.name)}<div class="mute" style="font-size:12px">${esc(l.ref)}</div></td><td>${l.amount?money(l.amount,l.cur):'Open'}</td><td>${l.coins.join(', ')}</td><td><span class="pill ${l.active?'ok':''}">${l.active?'Active':'Disabled'}</span><div class="mute" style="font-size:12px">${S.tx.filter(t=>t.linkId===l.id).length} payments</div></td><td style="white-space:nowrap"><button class="btn ghost sm" data-a="copy" data-i="${l.id}">Copy link</button> <a class="btn ghost sm" href="#pay-${l.id}">Open</a> <button class="btn ghost sm" data-a="tog" data-i="${l.id}">${l.active?'Disable':'Enable'}</button> <button class="btn ghost sm" data-a="del" data-i="${l.id}">Delete</button></td></tr>`).join('')}</tbody></table>`:'<p class="mute">No links yet.</p>'}</div>`;
+  $('nl').onclick=()=>{
+    const avail=COINS.filter(c=>S.wallets[c.k]);
+    $('form').innerHTML=avail.length?`<div class="card" style="margin-top:14px"><label for="pp">Product (optional)</label><select id="pp"><option value="">Custom</option>${S.products.map(q=>`<option value="${q.id}">${esc(q.name)}</option>`).join('')}</select><label for="n">Product or service</label><input id="n" maxlength="80">
+    <label for="d">Description</label><textarea id="d" rows="2" maxlength="300"></textarea>
+    <div class="row"><div><label for="a">Amount</label><input id="a" type="number" min="0" step="0.01"></div><div><label for="cu">Currency</label><select id="cu"><option>EUR</option><option>USD</option></select></div><div><label for="r">Order reference (optional)</label><input id="r" maxlength="40"></div><div><label for="vt">VAT %</label><select id="vt" ${S.tax.status==='vat'?'':'disabled'}>${vatOpts()}</select></div></div>
+    <label>Accepted coins</label><div class="row" style="gap:6px">${avail.map(c=>`<label style="display:inline-flex;gap:6px;align-items:center;margin:0;flex:none"><input type="checkbox" style="width:auto" value="${c.k}" checked>${lg(c.k,16)}${c.k}</label>`).join('')}</div>
+    <div style="margin-top:16px"><button class="btn" id="go">Generate link</button> <span id="err" class="bad"></span></div></div>`:'<div class="note">Add at least one wallet address first in <a href="#app-wallets">Wallets</a>.</div>';
+    if(!avail.length)return;$('pp').onchange=()=>{const x=S.products.find(q=>q.id===$('pp').value);if(x){$('n').value=x.name;$('d').value=x.desc||'';$('a').value=(x.ht*(1+x.vat/100)).toFixed(2);$('vt').value=x.vat}};
+    $('go').onclick=()=>{const name=$('n').value.trim(),coins=[...$('form').querySelectorAll('input[type=checkbox]:checked')].map(x=>x.value);
+      if(!name)return $('err').textContent='Enter a name.';if(!coins.length)return $('err').textContent='Pick at least one coin.';
+      S.links.unshift({id:uid(),name,desc:$('d').value.trim(),amount:parseFloat($('a').value)||0,cur:$('cu').value,ref:$('r').value.trim(),coins,vat:S.tax.status==='vat'?+$('vt').value:0,active:true,created:Date.now()});save();links(p)};
+  };
+  p.querySelectorAll('button[data-a]').forEach(b=>b.onclick=()=>{const i=S.links.findIndex(l=>l.id===b.dataset.i),a=b.dataset.a;
+    if(a==='copy'){const u=location.href.split('#')[0]+'#pay-'+S.links[i].id;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>b.textContent='Copied').catch(()=>prompt&&0||(b.textContent='Copy failed'))}
+    else{if(a==='del')S.links.splice(i,1);else S.links[i].active=!S.links[i].active;save();links(p)}});
+}
 
+function transactionsStub(p){
+  p.innerHTML=`<h1>Transactions</h1>${proto()}<div class="card"><div class="row" style="margin-bottom:10px">${['All',...COINS.map(c=>c.k),'Paid','Pending','Failed'].map(f=>`<span class="pill">${f}</span>`).join('')}</div><p class="mute">No transactions yet.</p></div>`;
+}
 
+function invoicesDrafts(p){
+  p.innerHTML=`<div class="row" style="align-items:center"><h1>Invoices</h1><div style="text-align:right"><button class="btn" id="ni">New invoice draft</button></div></div>
+  <div class="note">Drafts only. A draft is not proof of payment and does not declare anything to the tax authorities. Check mandatory mentions and VAT rules with your accountant.</div><div id="form"></div>
+  <div class="card scroll" style="margin-top:14px">${S.invoices.length?`<table><thead><tr><th>No.</th><th>Client</th><th>Total</th><th>Status</th><th></th></tr></thead><tbody>${S.invoices.map(v=>`<tr><td>${v.no}<div class="mute" style="font-size:12px">${v.date}</div></td><td>${esc(v.client)}<div class="mute" style="font-size:12px">${esc(v.desc)}</div></td><td>${money(v.ht*(1+v.vat/100),v.cur)}<div class="mute" style="font-size:12px">${money(v.ht,v.cur)} + ${v.vat}% VAT</div></td><td><span class="pill warn">Draft · not paid</span></td><td><button class="btn ghost sm" data-i="${v.no}">Copy text</button></td></tr>`).join('')}</tbody></table>`:'<p class="mute">No invoices yet.</p>'}</div>`;
+  $('ni').onclick=()=>{$('form').innerHTML=`<div class="card" style="margin-top:14px"><div class="row"><div><label for="c">Client name</label><input id="c" maxlength="80"></div><div><label for="ds">Description</label><input id="ds" maxlength="120"></div></div>
+  <div class="row"><div><label for="h">Amount excl. VAT</label><input id="h" type="number" min="0" step="0.01"></div><div><label for="v">VAT %</label><input id="v" type="number" min="0" step="0.1" value="20"></div><div><label for="u">Currency</label><select id="u"><option>EUR</option><option>USD</option></select></div></div>
+  <div style="margin-top:16px"><button class="btn" id="go">Create draft</button> <span id="err" class="bad"></span></div></div>`;
+    $('go').onclick=()=>{const ht=parseFloat($('h').value);if(!$('c').value.trim()||!(ht>0))return $('err').textContent='Client and amount are required.';
+      const no='KS-'+String(S.invoices.length+1).padStart(4,'0');
+      S.invoices.unshift({no,client:$('c').value.trim(),desc:$('ds').value.trim(),ht,vat:parseFloat($('v').value)||0,cur:$('u').value,date:new Date().toISOString().slice(0,10)});save();invoices(p)}};
+  p.querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{const v=S.invoices.find(x=>x.no===b.dataset.i);
+    const t=`Invoice ${v.no} (${v.date})\nSeller: ${S.merchant||'-'}\nClient: ${v.client}\n${v.desc}\nExcl. VAT: ${v.ht} ${v.cur}\nVAT ${v.vat}%\nTotal: ${(v.ht*(1+v.vat/100)).toFixed(2)} ${v.cur}\nStatus: draft, payment not verified`;
+    (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>b.textContent='Copied').catch(()=>b.textContent='Copy failed')});
+}
 
-// flou et liaisons
-[0,1,2,7,8,9,10,11,12].forEach(gi=>{const g=G[gi],n=g.x.length;for(let i=0;i<n;i++){const j=gi==2?.004:.014;g.x[i]+=gs()*j;g.y[i]+=gs()*j;g.z[i]+=gs()*j;g.a[i]*=.75}});
-const BG=G[2],BL=[],PX=new Float32Array(BG.x.length),PY=new Float32Array(BG.x.length);
-{const n=BG.x.length,K=4,seen=new Set(),cs=.02,M=new Map(),cc=v=>Math.floor(v/cs),ck=(i,j,k)=>i+","+j+","+k;
-for(let a=0;a<n;a++){const k=ck(cc(BG.x[a]),cc(BG.y[a]),cc(BG.z[a]));if(!M.has(k))M.set(k,[]);M.get(k).push(a)}
-for(let a=0;a<n;a++){const ix=cc(BG.x[a]),iy=cc(BG.y[a]),iz=cc(BG.z[a]),cand=[];
- for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(let k=-1;k<2;k++){const l=M.get(ck(ix+i,iy+j,iz+k));if(l)for(const b of l)if(b!=a)cand.push([(BG.x[a]-BG.x[b])**2+(BG.y[a]-BG.y[b])**2+(BG.z[a]-BG.z[b])**2,b])}
- cand.sort((u,v)=>u[0]-v[0]);cand.slice(0,K).forEach(([d,b])=>{const key=a<b?a*n+b:b*n+a;if(!seen.has(key)){seen.add(key);BL.push(a,b)}})}}
-// données
-// régions : [x, y, z, étalement x, y, z]  (l'avant du cerveau est du côté +z)
-// calendrier = cortex préfrontal (orange), projets = lobe pariétal (bleu), notes = lobe occipital (vert), objectifs = lobes temporaux (rose)
-const SE=[[0,.965,.15,.075,.045,.045],[0,1.015,-.04,.07,.025,.07],[0,.94,-.125,.07,.04,.035],[.115,.87,.03,.02,.025,.06]];let S={events:[],projects:[],notes:[],goals:[]};
-try{S=Object.assign(S,JSON.parse(localStorage.getItem("cortex1")||"{}"))}catch(e){}
-const save=()=>{try{localStorage.setItem("cortex1",JSON.stringify(S))}catch(e){}};
-let uc=Date.now();const uid=()=>++uc;
-const sr=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
-let HUB=[],HL=[],HN=[];const near=a=>{const b=[];let w=1e9;for(let j=0;j<BG.x.length;j++){const d=(a.x-BG.x[j])**2+(a.y-BG.y[j])**2+(a.z-BG.z[j])**2;if(b.length<7||d<w){b.push([d,j]);b.sort((u,v)=>u[0]-v[0]);if(b.length>7)b.pop();w=b[b.length-1][0]}}return b.map(o=>o[1])};function sync(born){HUB=[];HL=[];GI.forEach(g=>{for(const k in G[g])G[g][k].length=0});
- [S.events,S.projects,S.notes,S.goals].forEach((arr,g)=>arr.forEach(it=>{for(let k=0;k<5;k++){const r=sr(it.id+k*7919),q=()=>(r()+r()+r()-1.5)/1.5,c=SE[g],sd=g==3?(it.id%2?1:-1):0;
-  const x=(g==3?sd*c[0]:c[0])+q()*c[3],y=c[1]+q()*c[4],z=c[2]+q()*c[5];
-  HUB.push({x,y,z,gi:GI[g],g,it,ph:((it.id+k*131)%628)/100,born:it.id===born?performance.now():0})}}));
- HN=HUB.map(near);
- const E=new Set(),add=(a,b)=>{const k=a<b?a+","+b:b+","+a;if(!E.has(k)){E.add(k);HL.push(a,b)}};
- GI.forEach(gi=>{const ix=[];HUB.forEach((a,i)=>{if(a.gi==gi)ix.push(i)});const m=ix.length;if(m<2)return;
-  const d=(i,j)=>(HUB[i].x-HUB[j].x)**2+(HUB[i].y-HUB[j].y)**2+(HUB[i].z-HUB[j].z)**2,inT=new Array(m).fill(false),best=new Array(m).fill(1e9),from=new Array(m).fill(-1);best[0]=0;
-  for(let t=0;t<m;t++){let u=-1;for(let k=0;k<m;k++)if(!inT[k]&&(u<0||best[k]<best[u]))u=k;inT[u]=true;if(from[u]>=0)add(ix[from[u]],ix[u]);for(let k=0;k<m;k++)if(!inT[k]){const w=d(ix[u],ix[k]);if(w<best[k]){best[k]=w;from[k]=u}}}
-  for(let k=0;k<m;k++){const o=[];for(let j=0;j<m;j++)if(j!=k)o.push([d(ix[k],ix[j]),j]);o.sort((u,v)=>u[0]-v[0]);o.slice(0,2).forEach(q=>add(ix[k],ix[q[1]]))}});
- const n=HUB.length;$("sub").textContent=new Date().toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"})}
-// interface
-function h(t,p,...c){const e=document.createElement(t);for(const k in p||{}){if(k=="class")e.className=p[k];else if(k.startsWith("on"))e[k]=p[k];else e.setAttribute(k,p[k])}c.flat().forEach(x=>{if(x!=null&&x!==false)e.append(x)});return e}
-const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-const cap=s=>s?s[0].toUpperCase()+s.slice(1):s,fd=(d,o)=>new Date(d+"T12:00").toLocaleDateString("fr-FR",o);
-const TD=new Date();let sec=null,menuOpen=false,litT=0,opt=null,cur=new Date(TD.getFullYear(),TD.getMonth(),1),selD=iso(TD),SEL=null,EDIT=null,flash="",nq="";
-const KIND=["Événement","Projet","Note","Objectif"],WORD=["événement","projet","note","objectif"],ST=["À faire","En cours","Terminé"],KEY=["events","projects","notes","goals"];
-const MSG="Ajouté.";
-const SEC=[
- {n:"Calendrier",o:[["new","Nouvel événement","Ajouter une date"],["month","Calendrier du mois","Choisir un jour"],["next","À venir","Les prochains rendez-vous"]]},
- {n:"Projets",o:[["new","Nouveau projet","Démarrer un projet"],["st0","À faire"],["st1","En cours"],["st2","Terminés"]]},
- {n:"Notes",o:[["new","Nouvelle note","Écrire une idée"],["all","Toutes les notes","Chercher et relire"]]},
- {n:"Objectifs",o:[["new","Nouvel objectif","Fixer un cap"],["go0","En cours"],["go1","Atteints"]]}];
-const arr=g=>S[KEY[g]];
-const cnt=(g,o)=>g==1&&o.startsWith("st")?S.projects.filter(p=>p.st==+o[2]).length:g==3&&o.startsWith("go")?S.goals.filter(x=>x.ok==+o[2]).length:g==0&&o=="next"?S.events.filter(e=>e.d>=iso(TD)).length:g==2&&o=="all"?S.notes.length:null;
-const CNT=g=>String(arr(g).length);
-const fin=(born,msg)=>{save();sync(born);if(born)faceHub(born);flash=msg||"";render();flash="";showDetail()};
-function faceHub(id){const a=HUB.find(v=>v.it.id===id);if(!a)return;focusYaw=Math.atan2(a.x,-a.z);idle=false;resume=0}
-function pick(g,it){SEL={g,id:it.id};faceHub(it.id);showDetail()}
-const lab=(t,el)=>h("label",{class:"fld"},h("span",{},t),el),goBtn=(t,f)=>h("button",{class:"go",style:"width:100%",onclick:f},t);
-const rowEl=(g,it,main,meta)=>h("button",{class:"rowitem",style:"--c:"+COL[GI[g]],onclick:()=>pick(g,it)},h("span",{class:"rt"},main),meta?h("small",{},meta):null);
-const rowsOf=(list,mk,empty)=>list.length?h("div",{class:"rows"},list.map(mk)):h("p",{class:"empty"},empty);
-function screen(g,o){
- if(o=="new"){
-  if(g==0){const ti=h("input",{placeholder:"Titre de l’événement","aria-label":"Titre"}),dt=h("input",{type:"date",value:selD,"aria-label":"Date"}),tm=h("input",{type:"time",value:"09:00","aria-label":"Heure"});
-   const add=()=>{const t=ti.value.trim();if(!t)return ti.focus();const it={id:uid(),d:dt.value||iso(TD),tm:tm.value,t};S.events.push(it);selD=it.d;fin(it.id,MSG)};ti.onkeydown=e=>{if(e.key=="Enter")add()};
-   return h("div",{},lab("Titre",ti),h("div",{class:"two"},lab("Date",dt),lab("Heure",tm)),goBtn("Ajouter l’événement",add))}
-  if(g==1){const ti=h("input",{placeholder:"Nom du projet","aria-label":"Nom du projet"});
-   const add=()=>{const t=ti.value.trim();if(!t)return ti.focus();const it={id:uid(),t,st:0,p:0};S.projects.push(it);fin(it.id,MSG)};ti.onkeydown=e=>{if(e.key=="Enter")add()};
-   return h("div",{},lab("Nom",ti),goBtn("Ajouter le projet",add))}
-  if(g==2){const ta=h("textarea",{placeholder:"Écris ce que tu veux retenir…","aria-label":"Nouvelle note"});
-   const add=()=>{const t=ta.value.trim();if(!t)return ta.focus();const it={id:uid(),t};S.notes.push(it);fin(it.id,MSG)};
-   return h("div",{},lab("Note",ta),goBtn("Ajouter la note",add))}
-  const ti=h("input",{placeholder:"Titre de l’objectif","aria-label":"Titre"}),dt=h("input",{type:"date","aria-label":"Échéance (facultative)"});
-  const add=()=>{const t=ti.value.trim();if(!t)return ti.focus();const it={id:uid(),t,d:dt.value,ok:0};S.goals.push(it);fin(it.id,MSG)};ti.onkeydown=e=>{if(e.key=="Enter")add()};
-  return h("div",{},lab("Titre",ti),lab("Échéance (facultative)",dt),goBtn("Ajouter l’objectif",add))}
- if(g==0&&o=="month"){const y=cur.getFullYear(),m=cur.getMonth(),off=(new Date(y,m,1).getDay()+6)%7,n=new Date(y,m+1,0).getDate();
-  const grid=h("div",{class:"grid"},["L","M","M","J","V","S","D"].map(d=>h("span",{class:"wd"},d)));
-  for(let i=0;i<off;i++)grid.append(h("span"));
-  for(let d=1;d<=n;d++){const dt=new Date(y,m,d),k=iso(dt);grid.append(h("button",{class:"day"+(k==selD?" sel":"")+(k==iso(TD)?" today":""),"aria-label":dt.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"}),onclick:()=>{selD=k;render()}},String(d),S.events.some(e=>e.d==k)&&h("i")))}
-  const ev=S.events.filter(e=>e.d==selD).sort((a,b)=>a.tm<b.tm?-1:1);
-  return h("div",{},h("div",{class:"nav"},h("button",{"aria-label":"Mois précédent",onclick:()=>{cur=new Date(y,m-1,1);render()}},"‹"),h("b",{},cur.toLocaleDateString("fr-FR",{month:"long",year:"numeric"})),h("button",{"aria-label":"Mois suivant",onclick:()=>{cur=new Date(y,m+1,1);render()}},"›")),grid,
-   h("div",{class:"sub"},cap(fd(selD,{weekday:"long",day:"numeric",month:"long"}))),rowsOf(ev,e=>rowEl(0,e,e.t,e.tm||""),"Rien de prévu ce jour-là."))}
- if(g==0){const t=iso(TD),ev=S.events.filter(e=>e.d>=t).sort((a,b)=>(a.d+(a.tm||"")<b.d+(b.tm||"")?-1:1));
-  return rowsOf(ev,e=>rowEl(0,e,e.t,cap(fd(e.d,{weekday:"short",day:"numeric",month:"short"}))+(e.tm?" · "+e.tm:"")),"Aucun événement à venir.")}
- if(g==1)return rowsOf(S.projects.filter(p=>p.st==+o[2]),p=>rowEl(1,p,p.t,p.p+" %"),"Aucun projet ici.");
- if(g==2){const ti=h("input",{placeholder:"Chercher dans mes notes","aria-label":"Chercher dans mes notes",value:nq,style:"margin-bottom:10px"}),box=h("div");
-  const fill=()=>{const q=nq.toLowerCase(),l=[...S.notes].reverse().filter(n=>n.t.toLowerCase().includes(q));box.replaceChildren(rowsOf(l,n=>rowEl(2,n,n.t.split("\n")[0],new Date(n.id).toLocaleDateString("fr-FR",{day:"numeric",month:"short"})),S.notes.length?"Aucune note trouvée.":"Aucune note pour l’instant."))};
-  ti.oninput=()=>{nq=ti.value;fill()};fill();return h("div",{},ti,box)}
- const n=+o[2];return rowsOf(S.goals.filter(x=>x.ok==n),x=>rowEl(3,x,x.t,x.d?fd(x.d,{day:"numeric",month:"short"}):""),n?"Aucun objectif atteint pour l’instant.":"Aucun objectif en cours.")}
-function showDetail(){const d=$("detail"),it=SEL&&arr(SEL.g).find(x=>x.id===SEL.id);
- if(!it){SEL=null;d.hidden=true;return}
- const g=SEL.g,close=()=>{SEL=null;EDIT=null;showDetail();resume=performance.now()+1500},
-  del=h("button",{class:"x",onclick:()=>{S[KEY[g]]=arr(g).filter(x=>x!==it);SEL=null;resume=performance.now()+1500;fin()}},"Supprimer");
- d.style.setProperty("--c",COL[GI[g]]);d.hidden=false;
- const head=h("div",{class:"kind"},KIND[g],h("button",{class:"x",style:"margin-left:auto","aria-label":"Fermer",onclick:close},"✕"));let body;
- if(EDIT===it.id){const ok=()=>{const t=a1.value.trim();if(!t)return a1.focus();it.t=t;if(g==0){it.d=a2.value||it.d;it.tm=a3.value;selD=it.d}if(g==3)it.d=a2.value;EDIT=null;fin()},ke=e=>{if(e.key=="Enter"&&g!=2)ok()};
-  const a1=g==2?h("textarea",{"aria-label":"Note"},it.t):h("input",{value:it.t,"aria-label":"Titre"}),a2=g==0||g==3?h("input",{type:"date",value:it.d||"","aria-label":"Date"}):null,a3=g==0?h("input",{type:"time",value:it.tm||"","aria-label":"Heure"}):null;
-  a1.onkeydown=ke;
-  d.replaceChildren(head,h("div",{style:"margin-top:10px"},lab(g==2?"Note":g==0?"Titre":g==1?"Nom":"Titre",a1),g==0?h("div",{class:"two"},lab("Date",a2),lab("Heure",a3)):null,g==3?lab("Échéance (facultative)",a2):null),h("div",{class:"acts"},h("button",{class:"go",onclick:ok},"Enregistrer"),h("button",{class:"x",onclick:()=>{EDIT=null;showDetail()}},"Annuler")));
-  setTimeout(()=>a1.focus());return}
- if(g==0)body=[h("h3",{},it.t),h("p",{class:"meta"},cap(fd(it.d,{weekday:"long",day:"numeric",month:"long",year:"numeric"}))+(it.tm?" · "+it.tm:""))];
- else if(g==1){const pc=h("span",{class:"pct"},it.p+" %"),fill=h("i",{style:"width:"+it.p+"%"}),rg=h("input",{type:"range",min:0,max:100,value:it.p,"aria-label":"Avancement de "+it.t});rg.oninput=()=>{it.p=+rg.value;pc.textContent=it.p+" %";fill.style.width=it.p+"%"};rg.onchange=save;
-  body=[h("h3",{},it.t),h("div",{class:"top"},h("span",{class:"meta",style:"margin:0"},"Statut"),h("button",{class:"chip",onclick:()=>{it.st=(it.st+1)%3;if(it.st==2)it.p=100;fin()}},ST[it.st])),h("div",{class:"bar"},fill),h("div",{class:"row",style:"margin-top:4px"},rg,pc)]}
- else if(g==2)body=[h("p",{class:"body"},it.t),h("p",{class:"meta"},"Écrite le "+new Date(it.id).toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"}))];
- else body=[h("h3",{},it.t),h("p",{class:"meta"},it.d?"Échéance : "+fd(it.d,{day:"numeric",month:"long",year:"numeric"}):"Sans échéance"),h("div",{class:"acts"},h("button",{class:"chip",onclick:()=>{it.ok=it.ok?0:1;fin()}},it.ok?"Atteint ✓":"Marquer comme atteint"))];
- d.replaceChildren(head,...body,h("div",{class:"acts"},h("button",{class:"x",onclick:()=>{EDIT=it.id;showDetail()}},"Modifier"),del))}
-function render(){
- const mb=h("button",{class:"menubtn","aria-expanded":menuOpen,"aria-haspopup":"true",style:sec==null?"":"--c:"+COL[GI[sec]],onclick:()=>{menuOpen=!menuOpen;render()}},h("span",{},sec==null?"Choisir une rubrique":SEC[sec].n),h("small",{style:"color:var(--mute);font-weight:400"},sec==null?"":CNT(sec)));
- mb.insertAdjacentHTML("beforeend",'<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5l4 4 4-4"/></svg>');
- $("tabs").replaceChildren(mb,...(menuOpen?[h("div",{class:"tiles"},SEC.map((s,i)=>h("button",{class:"tile","aria-pressed":sec==i,style:"--c:"+COL[GI[i]],onclick:()=>{sec=i;opt=null;menuOpen=false;litT=performance.now();SEL=null;showDetail();render()}},h("b",{},s.n),h("small",{},CNT(i)))))]:[]));
- const v=$("view");
- if(sec==null){v.replaceChildren();return}
- const s=SEC[sec],c="--c:"+COL[GI[sec]];
- if(opt==null){v.replaceChildren(h("div",{class:"ttl"},s.n),h("div",{class:"opts"},s.o.map(([k,n,sub])=>{const q=cnt(sec,k);return h("button",{class:"opt",style:c,onclick:()=>{opt=k;render()}},h("span",{},h("b",{},n),sub?h("small",{},sub):null),h("i",{},q==null?"›":String(q)))})));return}
- v.replaceChildren(h("div",{class:"crumb"},h("button",{onclick:()=>{sec=null;opt=null;render()}},"Menu"),"›",h("button",{style:c,onclick:()=>{opt=null;render()}},s.n)),h("div",{class:"ttl"},s.o.find(x=>x[0]==opt)[1]),...(flash?[h("p",{class:"ok",style:c},flash)]:[]),screen(sec,opt));
- if(opt=="new")setTimeout(()=>{const i=v.querySelector("input,textarea");if(i)i.focus()})}
-// rendu 3D
-const cv=$("c"),ctx=cv.getContext("2d");let W=0,H=0,dpr=1,yaw=.5,pitch=.05,zoom=1.2,zv=1.2,pan=[0,0,0],panGoal=null,anch=null,drag=null,idle=!matchMedia("(prefers-reduced-motion: reduce)").matches,resume=0,focusYaw=null,HP=[];
-const SPR=COL.map((c,gi)=>{const k=document.createElement("canvas");k.width=k.height=32;const c2=k.getContext("2d");c2.fillStyle=CG.has(gi)?c:"#fff";c2.beginPath();c2.arc(16,16,15,0,2*PI);c2.fill();return k});
-const HALO=COL.map(c=>{const k=document.createElement("canvas");k.width=k.height=64;const c2=k.getContext("2d"),[r,g,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),gr=c2.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,"rgba("+r+","+g+","+b+",.95)");gr.addColorStop(.3,"rgba("+r+","+g+","+b+",.4)");gr.addColorStop(1,"rgba("+r+","+g+","+b+",0)");c2.fillStyle=gr;c2.fillRect(0,0,64,64);return k});
-function hitHub(){return null}
-function size(){dpr=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr}
-addEventListener("resize",size);
-var wave=0;const ptrs=new Map(),zc=z=>Math.max(.6,Math.min(1e10,z));let pd=0;
-const axes=()=>{const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);return{r:[cy,0,sy],u:[sy*sp,cp,-cy*sp]}};
-const panBy=(dx,dy)=>{const{r,u}=axes(),k=1/(H*.56*zv);for(let i=0;i<3;i++)pan[i]+=(-dx*r[i]+dy*u[i])*k;panGoal=null};
-cv.oncontextmenu=e=>e.preventDefault();
-cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);if(ptrs.size==2){const[a,b]=[...ptrs.values()];pd=Math.hypot(a[0]-b[0],a[1]-b[1]);drag=null}else drag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,pan:e.button==2||e.shiftKey};idle=false;focusYaw=null;panGoal=null};
-cv.onpointermove=e=>{if(!ptrs.has(e.pointerId))return;const o=ptrs.get(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);
- if(ptrs.size==2){const[a,b]=[...ptrs.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd){zoom=zc(zoom*d/pd);const r=cv.getBoundingClientRect();anch=[(a[0]+b[0])/2-r.left-W/2,(a[1]+b[1])/2-r.top-H/2]}pd=d;panBy((e.clientX-o[0])/2,(e.clientY-o[1])/2);return}
- if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(drag.pan)panBy(dx,dy);else{yaw+=dx*.008;pitch=Math.max(-.9,Math.min(.9,pitch+dy*.006))}drag.x=e.clientX;drag.y=e.clientY};
-cv.onpointerup=cv.onpointercancel=e=>{ptrs.delete(e.pointerId);if(ptrs.size==1){const p=[...ptrs.values()][0];drag={x:p[0],y:p[1],sx:-1e9,sy:-1e9};return}
- if(drag&&!drag.pan&&e.type=="pointerup"&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<6){const r=cv.getBoundingClientRect(),hit=hitHub(e.clientX-r.left,e.clientY-r.top);if(hit){SEL={g:hit.a.g,id:hit.a.it.id};showDetail()}else{wave=performance.now();if(SEL){SEL=null;showDetail()}}}drag=null;resume=performance.now()+3000};
-cv.addEventListener("pointermove",e=>{if(ptrs.size)return;const r=cv.getBoundingClientRect();cv.style.cursor=hitHub(e.clientX-r.left,e.clientY-r.top)?"pointer":"grab"});
-cv.addEventListener("wheel",e=>{e.preventDefault();zoom=zc(zoom*Math.exp(-e.deltaY*.0012));const r=cv.getBoundingClientRect();anch=[e.clientX-r.left-W/2,e.clientY-r.top-H/2];idle=false;resume=performance.now()+3000;panGoal=null},{passive:false});
-addEventListener("keydown",e=>{if(/INPUT|TEXTAREA/.test(document.activeElement.tagName)||e.ctrlKey||e.metaKey)return;const k=e.key.toLowerCase(),m={arrowleft:[1,0],q:[1,0],a:[1,0],arrowright:[-1,0],d:[-1,0],arrowup:[0,1],z:[0,1],w:[0,1],arrowdown:[0,-1],s:[0,-1]}[k];
- if(m){e.preventDefault();panBy(m[0]*40,m[1]*40);idle=false;resume=performance.now()+3000}else if(k=="+"||k=="="||k=="pageup"){zoom=zc(zoom*1.4);anch=[0,0]}else if(k=="-"||k=="pagedown"){zoom=zc(zoom/1.4);anch=[0,0]}});
-const bst=d=>d<14?1:Math.ceil((d/14)**2),hs=(s,k)=>{let t=Math.imul((s^Math.imul(k,0x9E3779B1))|0,0x85EBCA6B);t^=t>>>13;t=Math.imul(t,0xC2B2AE35);t^=t>>>16;t=Math.imul(t,0x27D4EB2F);return(t^t>>>15)>>>0},D0=.0065,LT=22;
-function frame(now){
- if(!idle&&!drag&&!SEL&&resume&&now>resume&&!matchMedia("(prefers-reduced-motion: reduce)").matches)idle=true;
- if(idle)yaw+=.003;
- if(focusYaw!=null){const d=Math.atan2(Math.sin(focusYaw-yaw),Math.cos(focusYaw-yaw));yaw+=d*.09;if(Math.abs(d)<.004){focusYaw=null;resume=now+4000}}
- let fp=0;if(wave){fp=(now-wave)*.0012;if(fp>3.4){wave=0;fp=0}}
- ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);ctx.globalCompositeOperation="lighter";
- const zo=zv;zv*=Math.exp((Math.log(zoom)-Math.log(zv))*.16);if(anch&&zv!=zo){const q=zv/zo,{r,u}=axes(),kq=(1-1/q)/(H*.56*zo);for(let i=0;i<3;i++)pan[i]+=(anch[0]*r[i]-anch[1]*u[i])*kq;if(Math.abs(Math.log(zoom/zv))<.002)anch=null}
- if(panGoal){for(let i=0;i<3;i++)pan[i]+=(panGoal[i]-pan[i])*.1;if(Math.hypot(...panGoal.map((v,i)=>v-pan[i]))<1e-4)panGoal=null}
- pan[0]=pan[1]=pan[2]=0;panGoal=null;anch=null;const kk=Math.max(0,Math.min(1,(zv-1.2)/1.5)),k=kk*kk*(3-2*kk),ty=.33;
- const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),Sc=H*.56*zv,mx=W/2,my=H/2,zs=Math.min(Math.sqrt(zv),1.3),Tx=pan[0],Ty=ty+pan[1],Tz=pan[2];
- ORD.forEach(gi=>{const g=G[gi];ctx.globalCompositeOperation=CG.has(gi)?"source-over":"lighter";ctx.fillStyle=CG.has(gi)?COL[gi]:"#fff";const n=g.x.length;
-  for(let i=0;i<n;i++){const x=g.x[i]-Tx,y=g.y[i]-Ty,z=g.z[i]-Tz,z1=-x*sy+z*cy,z2=y*sp+z1*cp,f=3/(3+z2);
-   let a=.6*g.a[i]*Math.max(.2,Math.min(1,.65-z2*1.3));if(g.b[i])a*=1+2.5*Math.max(0,1-(now-g.b[i])/2000);let bw=0;if(fp>0){const d=(1.05-g.y[i])+Math.hypot(g.x[i],g.z[i]-zY(g.y[i]))*1.5;bw=Math.exp(-(((d-fp)/.16)**2));a*=1+7*bw}
-   if(a<.02)continue;ctx.globalAlpha=Math.min(1,a);const s=g.s[i]*.95*f*zs*(1+1.2*bw);
-   const X=mx+(x*cy+z*sy)*f*Sc,Y=my-(y*cp-z1*sp)*f*Sc;if(gi==2){PX[i]=X;PY[i]=Y}if(X<-30||X>W+30||Y<-30||Y>H+30||3+z2<.4)continue;if(s<1.8)ctx.fillRect(X-s/2,Y-s/2,s,s);else ctx.drawImage(SPR[gi],X-s/2,Y-s/2,s,s)}});
- ctx.globalCompositeOperation="lighter";
- ctx.globalAlpha=.11;ctx.strokeStyle="#b9a8ff";ctx.lineWidth=.5;ctx.beginPath();for(let k=0;k<BL.length;k+=2){const ax=PX[BL[k]],ay=PY[BL[k]],bx=PX[BL[k+1]],by=PY[BL[k+1]];if(Math.max(ax,bx)<0||Math.min(ax,bx)>W||Math.max(ay,by)<0||Math.min(ay,by)>H)continue;ctx.moveTo(ax,ay);ctx.lineTo(bx,by)}ctx.stroke();
- {const d=2*D0*.9*Sc,st=Math.max(bst(d),3),al=Math.min(1,(d-5)/10)/(1+(d/160)**2)*.035*Math.min(3,Math.sqrt(st));if(d>=7&&al>.0006){ctx.globalAlpha=al;for(let i=0;i<BG.x.length;i+=st){const X=PX[i],Y=PY[i];if(X<-d||X>W+d||Y<-d||Y>H+d)continue;ctx.drawImage(HALO[2],X-d/2,Y-d/2,d,d)}}}
- if(D0*.9*Sc>=LT){let bud=14000;const L=[],ex=(x,y,z,X,Y,sd,r,dep)=>{const rs=r*Sc;if(rs<LT||dep>36||bud<=0)return;if(X<-2*rs-30||X>W+2*rs+30||Y<-2*rs-30||Y>H+2*rs+30)return;const o=L[dep]||(L[dep]={s:[],p:[],b:[],a:Math.min(1,(rs-LT)/LT)});let px=0,py=0;
-   for(let j=0;j<4;j++){const s2=hs(sd,j+1),x2=x+(hs(s2,1)/4294967296-.5)*2*r,y2=y+(hs(s2,2)/4294967296-.5)*2*r,z2=z+(hs(s2,3)/4294967296-.5)*2*r,xx=x2-Tx,yy=y2-Ty,zz=z2-Tz,z1=-xx*sy+zz*cy,zd=yy*sp+z1*cp;if(3+zd<.4)continue;
-    const f=3/(3+zd),X2=mx+(xx*cy+zz*sy)*f*Sc,Y2=my-(yy*cp-z1*sp)*f*Sc;bud--;o.p.push(X2,Y2);if(r*Sc>=7)o.b.push(X2,Y2,r*Sc);o.s.push(X,Y,X2,Y2);if(j)o.s.push(px,py,X2,Y2);px=X2;py=Y2;ex(x2,y2,z2,X2,Y2,s2,r*.5,dep+1)}};
-  for(let i=0;i<BG.x.length;i++)ex(BG.x[i],BG.y[i],BG.z[i],PX[i],PY[i],hs(i,7),D0*.9,0);
-  L.forEach(o=>{if(!o)return;ctx.globalAlpha=.11*o.a;ctx.beginPath();for(let i=0;i<o.s.length;i+=4){ctx.moveTo(o.s[i],o.s[i+1]);ctx.lineTo(o.s[i+2],o.s[i+3])}ctx.stroke();ctx.globalAlpha=.3*o.a;ctx.fillStyle="#d8cfff";for(let i=0;i<o.p.length;i+=2)ctx.fillRect(o.p[i]-.6,o.p[i+1]-.6,1.2,1.2);for(let d0=o.b[2],st=Math.max(bst(d0),Math.ceil(o.b.length/7500)),i=0;i<o.b.length;i+=3*st){const d=o.b[i+2];ctx.globalAlpha=Math.min(1,(d-5)/10)/(1+(d/160)**2)*.035*Math.min(3,Math.sqrt(st));ctx.drawImage(HALO[2],o.b[i]-d/2,o.b[i+1]-d/2,d,d)}})}
- HP=HUB.map(a=>{const xx=a.x-Tx,y=a.y-Ty,zz=a.z-Tz,z1=-xx*sy+zz*cy,z2=y*sp+z1*cp,f=3/(3+z2);return{X:mx+(xx*cy+zz*sy)*f*Sc,Y:my-(y*cp-z1*sp)*f*Sc,f,gi:a.gi,a,dim:Math.max(.5,Math.min(1,.9-z2*1.5))}});
- ctx.globalCompositeOperation="source-over";ctx.lineWidth=1;
- ctx.globalCompositeOperation="lighter";ctx.lineWidth=.8;ctx.strokeStyle="#8aa8ff";HP.forEach((p,i)=>{const on=sec!=null&&p.a.g==sec;ctx.globalAlpha=.32*p.dim*(sec==null||on?1:.4);ctx.beginPath();for(const j of HN[i]){ctx.moveTo(p.X,p.Y);ctx.lineTo(PX[j],PY[j])}ctx.stroke()});ctx.lineWidth=1;GI.forEach(gi=>{ctx.strokeStyle=COL[gi];const on=sec!=null&&GI[sec]==gi;ctx.globalAlpha=.42*(sec==null||on?1:.4);ctx.beginPath();for(let k=0;k<HL.length;k+=2){const a=HP[HL[k]];if(a.gi!=gi)continue;const b=HP[HL[k+1]];ctx.moveTo(a.X,a.Y);ctx.lineTo(b.X,b.Y)}ctx.stroke()});ctx.globalCompositeOperation="source-over";
- HP.forEach(p=>{if(p.X<-80||p.X>W+80||p.Y<-80||p.Y>H+80)return;const a=p.a,t=.5+.5*Math.sin(now*.003+a.ph),bn=a.born?Math.max(0,1-(now-a.born)/2600):0,sel=SEL&&SEL.id===a.it.id,ws=Math.max(1,.007*Sc*p.f/6),fa=1/(1+(.007*Sc*p.f/180)**2),u=p.f*zs*ws;if(fa<.004&&!sel)return;
-  ctx.globalCompositeOperation="lighter";const on=sec!=null&&a.g==sec,fm=(sec==null||on?1:.28)*fa;ctx.globalAlpha=Math.min(1,(.14+.07*t+(sel?.12:0)+bn*.4+(on?.12:0))*p.dim*fm);let hs=(5+1.5*t+(sel?3:0)+10*bn+(on?3:0))*u;ctx.drawImage(HALO[p.gi],p.X-hs/2,p.Y-hs/2,hs,hs);
-  ctx.globalCompositeOperation="source-over";ctx.globalAlpha=.8*p.dim*fm;let s2=(1.7+(sel?.5:0)+(on?.3:0))*u;ctx.drawImage(SPR[p.gi],p.X-s2/2,p.Y-s2/2,s2,s2);
-  ctx.globalAlpha=.55*Math.min(1,p.dim+.2)*fm;s2=.7*u;ctx.drawImage(SPR[3],p.X-s2/2,p.Y-s2/2,s2,s2);
-  if(bn>0){ctx.strokeStyle=COL[p.gi];ctx.lineWidth=1.5;ctx.globalAlpha=bn*.9;ctx.beginPath();ctx.arc(p.X,p.Y,(4+24*(1-bn))*u,0,2*PI);ctx.stroke()}
-  if(on&&litT&&now-litT<1400){const q=(now-litT)/1400;ctx.strokeStyle=COL[p.gi];ctx.lineWidth=1.5;ctx.globalAlpha=(1-q)*.9;ctx.beginPath();ctx.arc(p.X,p.Y,(5+20*q)*u,0,2*PI);ctx.stroke()}
-  if(sel){ctx.strokeStyle="#fff";ctx.lineWidth=1.5;ctx.globalAlpha=.9;ctx.beginPath();ctx.arc(p.X,p.Y,4*u+2,0,2*PI);ctx.stroke()}});
- 
- ctx.globalAlpha=1;requestAnimationFrame(frame)}
-size();sync();render();requestAnimationFrame(frame);
+function settingsBase(p){
+  const x=S.tax;
+  p.innerHTML=`<h1>Settings</h1><div class="card"><label for="mn">Business name</label><input id="mn" value="${esc(S.merchant)}" maxlength="80">
+  <label for="mc">Default currency</label><select id="mc"><option ${S.cur==='EUR'?'selected':''}>EUR</option><option ${S.cur==='USD'?'selected':''}>USD</option></select>
+  <h3 style="margin-top:20px">Tax and legal</h3><label for="ts">Tax status</label><select id="ts"><option value="vat" ${x.status==='vat'?'selected':''}>Subject to VAT</option><option value="franchise" ${x.status==='franchise'?'selected':''}>VAT exemption (franchise en base)</option><option value="exempt" ${x.status==='exempt'?'selected':''}>Other exemption</option></select>
+  <div class="row"><div><label for="si">SIRET</label><input id="si" value="${esc(x.siret)}"></div><div><label for="vn">Intra-EU VAT number</label><input id="vn" value="${esc(x.vatno)}"></div></div>
+  <label for="ad">Business address</label><textarea id="ad" rows="2">${esc(x.addr)}</textarea><label for="ct">Contact (e-mail / phone)</label><input id="ct" value="${esc(x.contact)}">
+  <label for="rt">VAT rates offered (comma separated)</label><input id="rt" value="${x.rates.join(', ')}"><label for="mt">Mention printed when no VAT applies</label><input id="mt" value="${esc(x.mention)}" placeholder="TVA non applicable, art. 293 B du CGI">
+  <label for="lg">Legal mentions</label><textarea id="lg" rows="2">${esc(x.legal)}</textarea><div style="margin-top:16px"><button class="btn" id="sv">Save</button> <span id="ok" class="good"></span></div></div>
+  <div class="card" style="margin-top:14px"><h3>Products</h3><div class="row"><div><label for="pn">Name</label><input id="pn"></div><div><label for="pd2">Description</label><input id="pd2"></div></div><div class="row"><div><label for="ph">Price excl. VAT</label><input id="ph" type="number" min="0" step="0.01"></div><div><label for="pv">VAT %</label><select id="pv">${vatOpts()}</select></div><div><label>Price incl. VAT</label><div id="pt" style="padding:9px 0;font-weight:600">—</div></div></div>
+  <button class="btn sm" id="pa" style="margin-top:10px">Add product</button> <span id="pe" class="bad"></span>${S.products.length?`<table style="margin-top:12px"><tbody>${S.products.map(q=>`<tr><td>${esc(q.name)}</td><td>${money(q.ht)} + ${q.vat}%</td><td>${money(r2(q.ht*(1+q.vat/100)))}</td><td><button class="btn ghost sm" data-d="${q.id}">Delete</button></td></tr>`).join('')}</tbody></table>`:''}</div>`;
+  const pv=()=>{const h=+$('ph').value;$('pt').textContent=h>0?money(r2(h*(1+(S.tax.status==='vat'?+$('pv').value:0)/100))):'—'};$('ph').oninput=pv;$('pv').onchange=pv;
+  $('sv').onclick=()=>{const rt=$('rt').value.split(',').map(s=>parseFloat(s)).filter(n=>n>=0&&n<=100);S.merchant=$('mn').value.trim();S.cur=$('mc').value;Object.assign(S.tax,{status:$('ts').value,siret:$('si').value.trim(),vatno:$('vn').value.trim(),addr:$('ad').value.trim(),contact:$('ct').value.trim(),legal:$('lg').value.trim(),rates:rt.length?rt:[20,10,5.5,0],mention:$('mt').value.trim()});
+    if(S.tax.status==='franchise'&&!S.tax.mention)S.tax.mention='TVA non applicable, art. 293 B du CGI';save();$('ok').textContent='Saved'};
+  $('pa').onclick=()=>{const n=$('pn').value.trim(),h=+$('ph').value;if(!n||!(h>0))return $('pe').textContent='Name and price are required.';S.products.push({id:uid(),name:n,desc:$('pd2').value.trim(),ht:h,vat:S.tax.status==='vat'?+$('pv').value:0});save();settings(p)};
+  p.querySelectorAll('button[data-d]').forEach(b=>b.onclick=()=>{S.products=S.products.filter(q=>q.id!==b.dataset.d);save();settings(p)});
+}
+
+function pay(id){
+  const l=S.links.find(x=>x.id===id);
+  if(!l||!l.active){root.innerHTML='<div class="pay"><div class="card"><h2>Link unavailable</h2><p class="mute">This payment link does not exist in this browser or has been disabled.</p></div></div>';return}
+  if(!payCoin||!l.coins.includes(payCoin))payCoin=l.coins[0];const pd=window.pd||(window.pd={f:(S.cust&&!S.cust.guest?S.cust:{}).first||'',l:S.cust?.last||'',e:(S.cust&&!S.cust.guest?S.cust:{}).email||'',p:(S.cust&&!S.cust.guest?S.cust:{}).phone||'',a:''});
+  const c=COINS.find(x=>x.k===payCoin),K=calc(l,pd);
+  root.innerHTML=`<div class="pay"><div class="card"><div class="mute">${esc(S.merchant||'Merchant')}</div><h2 style="margin:4px 0">${esc(l.name)}</h2>
+  <p class="mute">${esc(l.desc)}</p><div style="font-size:30px;font-weight:700;letter-spacing:-.02em">${l.amount?money(l.amount,l.cur):'Amount of your choice'}</div>
+  ${codesBox(l,K)}<label>Pay with</label><div class="coinbtns">${l.coins.map(k=>`<button class="${k===payCoin?'on':''}" data-k="${k}">${lg(k,16)}${k}</button>`).join('')}</div>
+  <div class="mute" style="font-size:13px">Network: <b>${c.net}</b></div>
+  <label>Send to this address</label><code class="addr">${esc(S.wallets[c.k]||'')}</code>
+  <div class="note">Send only ${c.k} on the ${c.net} network. Funds sent on another network or to a wrong amount may be lost.</div>
+  <hr style="border:0;border-top:1px solid var(--line);margin:16px 0"><h3>Customer information</h3><p class="mute sub">Optional. Shared with the merchant only after your payment is validated, with your consent. <a href="#privacy">Privacy policy</a></p>
+  <div class="row"><div><label for="cf">First name</label><input id="cf" value="${esc(pd.f)}"></div><div><label for="cl">Last name</label><input id="cl" value="${esc(pd.l)}"></div></div>
+  <label for="ce">E-mail</label><input id="ce" type="email" value="${esc(pd.e)}"><label for="cp">Phone (optional)</label><input id="cp" value="${esc(pd.p)}"><label for="ca">Billing address (if needed)</label><textarea id="ca" rows="2">${esc(pd.a)}</textarea>
+  <label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input id="cc" type="checkbox" style="width:auto;margin-top:4px">I agree to share these details with the merchant for my receipt and invoice.</label>
+  <button class="btn sm" id="cs" style="margin-top:10px">Save my details</button> <span id="cm" class="sub"></span><div style="margin-top:14px"><span class="pill warn">Awaiting payment</span></div></div><p class="mute" style="text-align:center;font-size:12px">Powered by KASSA</p></div>`;
+  const rd=()=>{pd.f=$('cf').value;pd.l=$('cl').value;pd.e=$('ce').value;pd.p=$('cp').value;pd.a=$('ca').value};root.querySelectorAll('button[data-ap]').forEach(b=>b.onclick=()=>{rd();pd[b.dataset.ap]=$('i'+b.dataset.ap).value.trim();pay(id)});root.querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>{rd();payCoin=b.dataset.k;pay(id)});
+  $('cs').onclick=()=>{rd();const m=$('cm');if(!pd.f.trim()||!pd.l.trim()||!/^\S+@\S+\.\S+$/.test(pd.e))return m.innerHTML='<span class="bad">First name, last name and a valid e-mail are required.</span>';if(!$('cc').checked)return m.innerHTML='<span class="bad">Please give your consent first.</span>';
+    S.pending.push({id:uid(),link:id,first:pd.f.trim(),last:pd.l.trim(),email:pd.e.trim(),phone:pd.p.trim(),addr:pd.a.trim(),consent:Date.now(),dc:K.d&&!K.e1&&K.off?{code:K.d.code,id:K.d.id,off:K.off}:null,gcd:K.g&&!K.e2&&K.gc?{code:K.g.code,amt:K.gc}:null});save();m.innerHTML='<span class="good">Saved. Shared with the merchant only after payment validation.</span>'};
+}
+let coinTimer=null,cdays=1,ccur='eur',cpts=[],cview=[0,0],sc=null;
+const CG={BTC:'bitcoin',ETH:'ethereum',SOL:'solana',HYPE:'hyperliquid',XMR:'monero'};
+function coinPage(k){
+  const c=COINS.find(x=>x.k===k.toUpperCase());if(!c)return home();
+  const id=CG[c.k],here=location.hash,fm=n=>typeof n==='number'?money(n,ccur.toUpperCase()):'—';
+  root.innerHTML=`<div class="top"><a class="logo" href="#home">KASSA</a><a class="btn ghost sm" href="${lastNonCoin}">← Back</a></div>
+  <div class="sec" style="padding-top:8px;max-width:760px">
+  <div style="display:flex;gap:12px;align-items:center;margin:14px 0">${dot(c).replace('margin-bottom:10px','')}<h1>${c.n} <span class="mute" style="font-size:18px">${c.k}</span></h1></div>
+  <div class="card"><div style="font-size:34px;font-weight:700;letter-spacing:-.02em"><span id="px">…</span> <span id="pu" class="mute" style="font-size:20px"></span></div><div id="chg" style="font-weight:600"></div><div id="sts" class="stats"></div>
+  <div class="coinbtns">${[['1h','1h'],['24h',1],['7d',7],['30d',30],['1y',365],['All','max']].map(q=>`<button data-d="${q[1]}" class="${q[1]===cdays?'on':''}">${q[0]}</button>`).join('')}<span style="flex:1"></span>${['eur','usd'].map(v=>`<button data-c="${v}" class="${v===ccur?'on':''}">${v.toUpperCase()}</button>`).join('')}</div>
+  <div id="ch"></div><div id="st" class="mute" style="font-size:12px;margin-top:8px">Loading…</div></div>
+  <p class="mute" style="font-size:13px">Source: CoinGecko aggregated prices (CryptoCompare as backup), polled every 30 seconds. This is a delayed refresh, not a real-time market feed. Indicative only. Zoom with the wheel, drag to pan, hover to read prices.</p></div>`;
+  const fail=m=>{if(location.hash!==here)return;$('st').textContent=m||'Market data is temporarily unavailable. Please try again in a moment.'};
+  const api=async p=>{const r=await fetch('https://api.coingecko.com/api/v3'+p);if(!r.ok)throw new Error('http');return r.json()};
+  const cc=async p=>{const r=await fetch('https://min-api.cryptocompare.com/data'+p,{signal:AbortSignal.timeout(10000)});if(!r.ok)throw new Error('http');const j=await r.json();if(j.Response==='Error')throw new Error('cc');return j};
+  const getStats=async()=>{try{return await Promise.all(['eur','usd'].map(v=>api(`/coins/markets?vs_currency=${v}&ids=${id}`).then(a=>{if(!a[0])throw new Error('empty');return a[0]})))}catch(_){
+    const j=await cc(`/pricemultifull?fsyms=${c.k}&tsyms=EUR,USD`),R=j.RAW[c.k];if(!R)throw new Error('cc');
+    return ['EUR','USD'].map(v=>{const x=R[v];return{current_price:x.PRICE,price_change_percentage_24h:x.CHANGEPCT24HOUR,high_24h:x.HIGH24HOUR,low_24h:x.LOW24HOUR,total_volume:x.VOLUME24HOURTO,last_updated:new Date(x.LASTUPDATE*1000).toISOString()}})}};
+  const getPts=async()=>{try{const r=await api(`/coins/${id}/market_chart?vs_currency=${ccur}&days=${cdays==='1h'?1:cdays}`);if(!r.prices||!r.prices.length)throw new Error('empty');return r.prices}catch(_){
+    const q={'1h':'histominute?limit=60','1':'histominute?aggregate=5&limit=288','7':'histohour?limit=168','30':'histohour?limit=720','365':'histoday?limit=365','max':'histoday?allData=true'}[String(cdays)];
+    const j=await cc(`/v2/${q}&fsym=${c.k}&tsym=${ccur.toUpperCase()}`);return j.Data.Data.filter(x=>x.close>0).map(x=>[x.time*1000,x.close])}};
+  const stats=async()=>{try{const[e,u]=await getStats();if(location.hash!==here||!e)return;
+    $('px').textContent=money(e.current_price,'EUR');$('pu').textContent=money(u.current_price,'USD');const ch=e.price_change_percentage_24h;$('chg').innerHTML=typeof ch==='number'?`<span class="${ch>=0?'up':'down'}">${ch>=0?'+':''}${ch.toFixed(2)}% (24h)</span>`:'';
+    const b=(l,a,z)=>`<div class="card stat"><span class="mute sub">${l}</span><b style="font-size:16px">${a}</b><span class="mute sub">${z}</span></div>`,M=(n,v)=>money(n,v);
+    $('sts').innerHTML=b('24h high',M(e.high_24h,'EUR'),M(u.high_24h,'USD'))+b('24h low',M(e.low_24h,'EUR'),M(u.low_24h,'USD'))+b('24h volume',M(e.total_volume,'EUR'),M(u.total_volume,'USD'));
+    $('st').textContent='Data time '+new Date(e.last_updated).toLocaleString()+' · fetched '+new Date().toLocaleTimeString()+' · refresh every 30 s'}catch(x){fail()}};
+  const build=()=>{$('ch').innerHTML=`<svg id="sv" viewBox="0 0 640 240" style="width:100%;touch-action:none;cursor:crosshair;display:block"><path id="ar" opacity=".08"/><path id="ln" fill="none" stroke-width="2" stroke-linejoin="round"/><g id="hv" style="display:none"><line id="vl" y1="0" y2="240" stroke="#999"/><circle id="dt" r="4" fill="#0f1b3d"/></g></svg><div id="tip" style="font-size:13px;min-height:20px;font-weight:600"></div><div id="rg" class="mute sub" style="display:flex;justify-content:space-between"></div>`;
+    const s=$('sv'),fx=e=>{const r=s.getBoundingClientRect();return(e.clientX-r.left)/r.width};let dr=null;
+    s.onwheel=e=>{e.preventDefault();const f=fx(e),[a,z]=cview,n=z-a,nn=Math.min(cpts.length-1,Math.max(8,Math.round(n*(e.deltaY<0?.8:1.25))));let na=Math.round(a+n*f-nn*f);na=Math.max(0,Math.min(cpts.length-1-nn,na));cview=[na,na+nn];render()};
+    s.onpointerdown=e=>{dr={x:e.clientX,v:cview.slice()};s.setPointerCapture(e.pointerId)};s.onpointerup=()=>dr=null;
+    s.onpointermove=e=>{const f=fx(e),r=s.getBoundingClientRect();if(dr){const n=dr.v[1]-dr.v[0],na=Math.max(0,Math.min(cpts.length-1-n,dr.v[0]-Math.round((e.clientX-dr.x)/r.width*n)));cview=[na,na+n];render();return}
+      if(!sc)return;const q=sc.d[Math.max(0,Math.min(sc.d.length-1,Math.round(f*(sc.d.length-1))))],x=sc.sx(q[0]);$('hv').style.display='';$('vl').setAttribute('x1',x);$('vl').setAttribute('x2',x);$('dt').setAttribute('cx',x);$('dt').setAttribute('cy',sc.sy(q[1]));$('tip').textContent=new Date(q[0]).toLocaleString()+' · '+fm(q[1])};
+    s.onpointerleave=()=>{$('hv').style.display='none'};render()};
+  const render=()=>{if(!cpts.length||!$('ln'))return;const sl=cpts.slice(cview[0],cview[1]+1),st=Math.max(1,Math.floor(sl.length/500)),d=sl.filter((_,i)=>i%st===0),W=640,H=240,P=6,xs=d.map(p=>p[0]),ys=d.map(p=>p[1]),x0=xs[0],x1=xs[xs.length-1],y0=Math.min(...ys),y1=Math.max(...ys),sx=t=>P+(t-x0)/((x1-x0)||1)*(W-2*P),sy=v=>H-P-(v-y0)/((y1-y0)||1)*(H-2*P);
+    const ln=d.map((p,i)=>(i?'L':'M')+sx(p[0]).toFixed(1)+' '+sy(p[1]).toFixed(1)).join(''),col=ys[ys.length-1]>=ys[0]?'#1f9d63':'#c0392b';sc={d,sx,sy};
+    $('ln').setAttribute('d',ln);$('ln').setAttribute('stroke',col);$('ar').setAttribute('d',ln+`L${sx(x1)} ${H}L${sx(x0)} ${H}Z`);$('ar').setAttribute('fill',col);$('rg').innerHTML=`<span>Low ${fm(y0)}</span><span>${new Date(x0).toLocaleDateString()} → ${new Date(x1).toLocaleDateString()}</span><span>High ${fm(y1)}</span>`};
+  const chart=async()=>{try{let pts=await getPts();if(location.hash!==here||!pts.length)return;
+    if(cdays==='1h'){const e=pts[pts.length-1][0];pts=pts.filter(p=>p[0]>=e-3600000)}cpts=pts;cview=[0,pts.length-1];build()}catch(e){fail()}};
+  root.querySelectorAll('button[data-d]').forEach(b=>b.onclick=()=>{cdays=b.dataset.d==='max'||b.dataset.d==='1h'?b.dataset.d:+b.dataset.d;root.querySelectorAll('button[data-d]').forEach(x=>x.classList.toggle('on',x===b));chart()});
+  root.querySelectorAll('button[data-c]').forEach(b=>b.onclick=()=>{ccur=b.dataset.c;root.querySelectorAll('button[data-c]').forEach(x=>x.classList.toggle('on',x===b));chart()});
+  stats();chart();let n=0;coinTimer=setInterval(()=>{stats();if(++n%2===0&&cview[0]===0&&cview[1]===cpts.length-1)chart()},30000);
+}
+/*KASSA-ADD*/
+const FR={'Get started as a seller':'Commencer en tant que vendeur','Get started as a customer':'Commencer en tant que client','Accept crypto payments. Simply.':'Acceptez les paiements crypto. Simplement.','Live price →':'Cours en direct →','For sellers':'Pour les vendeurs','For customers':'Pour les clients','Get paid, stay compliant':'Encaissez en restant conforme','Start selling':'Commencer à vendre','Create my account':'Créer mon compte','How KASSA works':'Comment fonctionne KASSA','1. Add your addresses':'1. Ajoutez vos adresses','2. Create a payment link':'2. Créez un lien de paiement','3. Get paid and invoice':'3. Encaissez et facturez','Security':'Sécurité','FAQ':'FAQ','Does KASSA hold my funds?':'KASSA conserve-t-il mes fonds ?','Which coins are supported?':'Quelles cryptos sont supportées ?','Bitcoin, Ethereum, Solana, Hyperliquid and Monero.':'Bitcoin, Ethereum, Solana, Hyperliquid et Monero.','Dashboard':'Tableau de bord','Payment Links':'Liens de paiement','Transactions':'Transactions','Customers':'Clients','Discounts':'Réductions','Gift Cards':'Cartes cadeaux','Invoices':'Factures','Receipts':'Reçus','Wallets':'Portefeuilles','Crypto Markets':'Marchés crypto','Settings':'Paramètres','My Wallet':'Mon portefeuille','My Payments':'Mes paiements','← Home':'← Accueil','Create your seller account':'Créer votre compte vendeur','Create your customer account':'Créer votre compte client','Business name':'Nom de l’entreprise','E-mail':'E-mail','First name':'Prénom','Last name':'Nom','Phone number':'Numéro de téléphone','Create account':'Créer le compte','Privacy policy':'Politique de confidentialité','Create Payment Link':'Créer un lien de paiement','Generate link':'Générer le lien','Save':'Enregistrer','Saved':'Enregistré','Delete':'Supprimer','Active':'Actif','Disabled':'Désactivé','Name':'Nom','Code':'Code','Status':'Statut','Amount':'Montant','Currency':'Devise','Coins':'Cryptos','Accepted coins':'Cryptos acceptées','Pay with':'Payer avec','Customer information':'Informations client','Phone (optional)':'Téléphone (facultatif)','Save my details':'Enregistrer mes informations','Awaiting payment':'En attente de paiement','Send to this address':'Envoyer à cette adresse','Link unavailable':'Lien indisponible','Record a payment':'Enregistrer un paiement','Save and generate documents':'Enregistrer et générer les documents','Wallets configured':'Portefeuilles configurés','Payments received':'Paiements reçus','Not provided':'Non renseigné','Invoice':'Facture','Receipt':'Reçu','View':'Voir','Nothing yet.':'Rien pour le moment.','Create discount':'Créer une réduction','Create gift card':'Créer une carte cadeau','No discounts yet.':'Aucune réduction pour le moment.','No gift cards yet.':'Aucune carte cadeau pour le moment.','Discount name':'Nom de la promotion','Promo code':'Code promotionnel','Type':'Type','Percentage':'Pourcentage','Fixed amount':'Montant fixe','Value':'Valeur','Start date':'Date de début','Expiry date':'Date d’expiration','Max. uses':'Utilisations max.','Minimum order (optional)':'Commande minimum (facultatif)','Applies to':'S’applique à','Whole catalogue':'Tout le catalogue','Toggle':'Activer/Désactiver','Uses':'Utilisations','Discount':'Réduction','Valid':'Validité','Apply':'Appliquer','Gift card code':'Code carte cadeau','Subtotal':'Sous-total','To pay in crypto':'À payer en crypto','Invalid code.':'Code invalide.','This code has expired.':'Ce code a expiré.','This code is not valid yet.':'Ce code n’est pas encore valide.','This code has reached its usage limit.':'Ce code a atteint sa limite d’utilisation.','This code does not apply to this item.':'Ce code ne s’applique pas à cet article.','Invalid gift card.':'Carte cadeau invalide.','This gift card has expired.':'Cette carte cadeau a expiré.','This gift card has no balance left.':'Cette carte cadeau n’a plus de solde.','Value (EUR)':'Valeur (EUR)','Validity (days)':'Validité (jours)','Cards available':'Cartes disponibles','Custom code (optional)':'Code personnalisé (facultatif)','Description (optional)':'Description (facultatif)','Balance':'Solde','Expires':'Expire','History':'Historique','Send invoice by email':'Envoyer la facture par e-mail','Send receipt by email':'Envoyer le reçu par e-mail','Preview':'Aperçu','Recipient':'Destinataire','E-mail delivery':'Envoi d’e-mails','Send documents automatically after each recorded payment':'Envoyer automatiquement les documents après chaque paiement enregistré','Language':'Langue','Cancel':'Annuler','Home':'Accueil','Crypto Markets ':'Marchés crypto'};
+
+const lang=()=>{const h=location.hash,u=S.cust&&!S.cust.guest?S.cust:null;return(/^#app/.test(h)?S.slang:/^#me/.test(h)?u&&u.lang:(u&&u.lang)||S.glang)||'en'};
+const t=s=>lang()==='fr'&&FR[s]||s;
+function setLang(v){const h=location.hash,u=S.cust&&!S.cust.guest?S.cust:null;if(/^#app/.test(h))S.slang=v;else if(/^#me/.test(h)&&u)u.lang=v;else{S.glang=v;if(u)u.lang=v}save();document.documentElement.lang=v;route();lr()}
+const tr=n=>{if(lang()!=='fr')return;const w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT);let x;while(x=w.nextNode()){const k=x.nodeValue.trim();if(FR[k])x.nodeValue=x.nodeValue.replace(k,FR[k])}n.querySelectorAll('[placeholder]').forEach(e=>{if(FR[e.placeholder])e.placeholder=FR[e.placeholder]})};
+const mo=new MutationObserver(()=>{mo.disconnect();tr(root);mo.observe(root,mc)}),mc={childList:true,subtree:true,characterData:true};mo.observe(root,mc);
+const FL={en:'<svg width="20" height="14" viewBox="0 0 60 40" style="border-radius:3px;flex:none;box-shadow:0 0 0 1px var(--line)"><rect width="60" height="40" fill="#012169"/><path d="M0 0l60 40M60 0L0 40" stroke="#fff" stroke-width="8"/><path d="M0 0l60 40M60 0L0 40" stroke="#C8102E" stroke-width="3"/><path d="M30 0v40M0 20h60" stroke="#fff" stroke-width="12"/><path d="M30 0v40M0 20h60" stroke="#C8102E" stroke-width="7"/></svg>',fr:'<svg width="20" height="14" viewBox="0 0 60 40" style="border-radius:3px;flex:none;box-shadow:0 0 0 1px var(--line)"><rect width="20" height="40" fill="#0055A4"/><rect x="20" width="20" height="40" fill="#fff"/><rect x="40" width="20" height="40" fill="#EF4135"/></svg>'},LN={en:'English',fr:'Français'};
+const lr=()=>{const v=lang();$('lb').innerHTML=FL[v]+'<span>'+LN[v]+'</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';$('lm').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v))};
+document.body.insertAdjacentHTML('afterbegin','<div id="lang"><button id="lb" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="Language"></button><div id="lm" role="listbox" hidden>'+['en','fr'].map(v=>'<button type="button" role="option" data-v="'+v+'">'+FL[v]+'<span>'+LN[v]+'</span><i>✓</i></button>').join('')+'</div></div>');
+const lo=o=>{$('lm').hidden=!o;$('lb').setAttribute('aria-expanded',o)};$('lb').onclick=e=>{e.stopPropagation();lo($('lm').hidden)};$('lm').onclick=e=>{const b=e.target.closest('button');if(b){lo(false);setLang(b.dataset.v)}};document.addEventListener('click',()=>lo(false));document.addEventListener('keydown',e=>{if(e.key==='Escape')lo(false)});
+addEventListener('hashchange',()=>{lr();document.documentElement.lang=lang()});lr();document.documentElement.lang=lang();
+const fd=v=>v?new Date(v).toLocaleDateString(lang()==='fr'?'fr-FR':'en'):'…',live=(d,e)=>d&&(!d.start||Date.now()>=new Date(d.start))&&(!e||1);
+const dcErr=(d,l,a)=>!d||!d.active?'Invalid code.':d.start&&Date.now()<new Date(d.start)?'This code is not valid yet.':d.end&&Date.now()>new Date(d.end+'T23:59:59')?'This code has expired.':d.max&&d.used>=d.max?'This code has reached its usage limit.':d.min&&a<d.min?'Minimum order: '+money(d.min):d.scope.length&&!d.scope.includes(l.id)?'This code does not apply to this item.':'';
+const dcOff=(d,a)=>r2(Math.min(a,d.type==='pct'?a*d.val/100:d.val));
+const gcErr=g=>!g||!g.active?'Invalid gift card.':g.exp&&Date.now()>new Date(g.exp+'T23:59:59')?'This gift card has expired.':g.bal<=0?'This gift card has no balance left.':'';
+const dcl=(t,r)=>{const a=[];if(t.dc)a.push('Discount '+t.dc.code+' −'+money(t.dc.off,t.cur));if(t.gc)a.push('Gift card '+t.gc.code+' −'+money(t.gc.amt,t.cur)+' (not a crypto payment)');return r?a.join(' · '):a.length?'<p class="sub">'+esc(a.join(' · '))+'</p>':''};
+function calc(l,pd){const base=l.amount||0,q=(c,a)=>a.find(x=>x.code.toLowerCase()===c.toLowerCase());let off=0,gc=0,e1='',e2='';const d=pd.dc&&q(pd.dc,S.disc),g=pd.gc&&q(pd.gc,S.gcs);
+ if(pd.dc){e1=dcErr(d,l,base);if(!e1)off=dcOff(d,base)}if(pd.gc){e2=gcErr(g);if(!e2)gc=r2(Math.min(g.bal,base-off))}return{base,off,gc,e1,e2,d,g,due:r2(base-off-gc)}}
+function codesBox(l,K){const f=(k,lb,v,e)=>`<label for="i${k}">${lb}</label><div class="row" style="flex-wrap:nowrap"><input id="i${k}" value="${esc(v||'')}" autocomplete="off"><button class="btn sm" data-ap="${k}" style="flex:none">Apply</button></div>${v?(e?`<div class="bad">${t(e)}</div>`:'<div class="good">✓</div>'):''}`,pd=window.pd;
+ return `<div style="margin-top:14px">${f('dc','Promo code',pd.dc,K.e1)}${f('gc','Gift card code',pd.gc,K.e2)}${K.off||K.gc?`<div class="r" style="margin-top:10px"><span>Subtotal</span><span>${money(K.base,l.cur)}</span></div>${K.off?`<div class="r"><span>Discount</span><span>−${money(K.off,l.cur)}</span></div>`:''}${K.gc?`<div class="r"><span>Gift card</span><span>−${money(K.gc,l.cur)}</span></div>`:''}<div class="r"><b>To pay in crypto</b><b>${money(K.due,l.cur)}</b></div><div class="mute sub">Codes are only consumed once the merchant records your validated payment.</div>`:''}</div>`}
+function discounts(p){const L=S.links;
+ p.innerHTML=`<div class="row" style="align-items:center"><h1>Discounts</h1><div style="text-align:right"><button class="btn" id="nd">Create discount</button></div></div><div id="form"></div><div class="card scroll" style="margin-top:14px">${S.disc.length?`<table><thead><tr><th>Name</th><th>Code</th><th>Discount</th><th>Valid</th><th>Uses</th><th></th></tr></thead><tbody>${S.disc.map(d=>`<tr><td>${esc(d.name)}</td><td><b>${esc(d.code)}</b></td><td>${d.type==='pct'?d.val+'%':money(d.val)}${d.min?`<div class="mute sub">min ${money(d.min)}</div>`:''}</td><td class="sub">${fd(d.start)} → ${fd(d.end)}</td><td>${d.used}${d.max?' / '+d.max:''}</td><td style="white-space:nowrap"><span class="pill ${d.active?'ok':''}">${d.active?'Active':'Disabled'}</span> <button class="btn ghost sm" data-t="${d.id}">Toggle</button> <button class="btn ghost sm" data-x="${d.id}">Delete</button></td></tr>`).join('')}</tbody></table>`:'<p class="mute">No discounts yet.</p>'}</div>`;
+ $('nd').onclick=()=>{$('form').innerHTML=`<div class="card" style="margin-top:14px"><div class="row"><div><label for="dn">Discount name</label><input id="dn" maxlength="60"></div><div><label for="dk">Promo code</label><input id="dk" maxlength="24" placeholder="WELCOME10"></div></div><div class="row"><div><label for="dt">Type</label><select id="dt"><option value="pct">Percentage</option><option value="fix">Fixed amount</option></select></div><div><label for="dv">Value</label><input id="dv" type="number" min="0" step="0.01"></div><div><label for="dm">Max. uses</label><input id="dm" type="number" min="1"></div><div><label for="dmin">Minimum order (optional)</label><input id="dmin" type="number" min="0" step="0.01"></div></div><div class="row"><div><label for="ds1">Start date</label><input id="ds1" type="date"></div><div><label for="ds2">Expiry date</label><input id="ds2" type="date"></div><div><label for="dsc">Applies to</label><select id="dsc" multiple><option value="" selected>Whole catalogue</option>${L.map(l=>`<option value="${l.id}">${esc(l.name)}</option>`).join('')}</select></div></div><label style="display:flex;gap:8px;font-weight:400"><input id="da" type="checkbox" style="width:auto" checked>Active</label><div style="margin-top:14px"><button class="btn" id="go">Create discount</button> <span id="err" class="bad"></span></div></div>`;
+  $('go').onclick=()=>{const k=$('dk').value.trim().toUpperCase(),v=+$('dv').value,ty=$('dt').value,E=m=>$('err').textContent=m,a=$('ds1').value,b=$('ds2').value;
+   if(!$('dn').value.trim())return E(t('Name')+' ?');if(!/^[A-Z0-9_-]{3,24}$/.test(k))return E('Code: 3–24 letters, digits, - or _');if(S.disc.some(x=>x.code===k))return E('Code already exists.');if(!(v>0)||(ty==='pct'&&v>100))return E('Invalid value.');if(a&&b&&b<a)return E('Expiry is before start.');
+   S.disc.unshift({id:uid(),name:$('dn').value.trim(),code:k,type:ty,val:v,start:a,end:b,max:+$('dm').value||0,min:+$('dmin').value||0,scope:[...$('dsc').selectedOptions].map(o=>o.value).filter(Boolean),active:$('da').checked,used:0,uses:[]});save();discounts(p)}};
+ p.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const d=S.disc.find(x=>x.id===b.dataset.t);d.active=!d.active;save();discounts(p)});p.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{S.disc=S.disc.filter(x=>x.id!==b.dataset.x);save();discounts(p)})}
+function gifts(p){const st=g=>gcErr(g)?(g.active?'Expired':'Disabled'):'Active';
+ p.innerHTML=`<div class="row" style="align-items:center"><h1>Gift Cards</h1><div style="text-align:right"><button class="btn" id="ng">Create gift card</button></div></div><div class="note">Gift cards are tracked separately and never counted as crypto payments.</div><div id="form"></div><div class="card scroll" style="margin-top:14px">${S.gcs.length?`<table><thead><tr><th>Code</th><th>Value</th><th>Balance</th><th>Expires</th><th>Status</th><th></th></tr></thead><tbody>${S.gcs.map(g=>`<tr><td><b>${esc(g.code)}</b><div class="mute sub">${esc(g.name)}</div>${g.hist.length?`<details><summary class="sub">History (${g.hist.length})</summary>${g.hist.map(h=>`<div class="sub">${new Date(h.d).toLocaleDateString()} · −${money(h.amt)} · ${esc(h.order)}</div>`).join('')}</details>`:''}</td><td>${money(g.value)}</td><td>${money(g.bal)}</td><td>${fd(g.exp)}</td><td><span class="pill ${st(g)==='Active'?'ok':''}">${st(g)}</span></td><td><button class="btn ghost sm" data-t="${g.code}">Toggle</button></td></tr>`).join('')}</tbody></table>`:'<p class="mute">No gift cards yet.</p>'}</div>`;
+ $('ng').onclick=()=>{$('form').innerHTML=`<div class="card" style="margin-top:14px"><div class="row"><div><label for="gn">Name</label><input id="gn" value="KASSA GIFT CARD"></div><div><label for="gv">Value (EUR)</label><input id="gv" type="number" min="1" step="0.01" value="50"></div><div><label for="gd">Validity (days)</label><input id="gd" type="number" min="1" value="365"></div><div><label for="gq">Cards available</label><input id="gq" type="number" min="1" max="200" value="1"></div></div><label for="gk">Custom code (optional)</label><input id="gk" maxlength="24"><label for="gx">Description (optional)</label><input id="gx"><div style="margin-top:14px"><button class="btn" id="go">Create gift card</button> <span id="err" class="bad"></span></div></div>`;
+  $('go').onclick=()=>{const v=+$('gv').value,dd=+$('gd').value,q=Math.min(200,+$('gq').value||1),c=$('gk').value.trim().toUpperCase(),E=m=>$('err').textContent=m;if(!(v>0)||!(dd>0))return E('Invalid value.');if(c&&!/^[A-Z0-9_-]{3,24}$/.test(c))return E('Code: 3–24 letters, digits, - or _');
+   const rc=()=>{const a=new Uint32Array(2);crypto.getRandomValues(a);return(c||'GC')+'-'+[...a].map(n=>n.toString(36).toUpperCase().slice(-4).padStart(4,'0')).join('-')},ex=new Date(Date.now()+dd*864e5).toISOString().slice(0,10);
+   if(q===1&&c&&S.gcs.some(g=>g.code===c))return E('Code already exists.');
+   for(let i=0;i<q;i++){let k=q===1&&c?c:rc();while(S.gcs.some(g=>g.code===k))k=rc();S.gcs.unshift({code:k,name:$('gn').value.trim()||'Gift card',desc:$('gx').value.trim(),value:v,bal:v,exp:ex,active:true,hist:[]})}save();gifts(p)}};
+ p.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const g=S.gcs.find(x=>x.code===b.dataset.t);g.active=!g.active;save();gifts(p)})}
+async function sendDoc(tx,k,to){const M=S.mail,r={at:Date.now(),to};try{if(!M.url)throw new Error('No e-mail service connected. Set your e-mail endpoint in Settings.');if(!/^\S+@\S+\.\S+$/.test(to))throw new Error('Invalid e-mail address.');
+ const x=await fetch(M.url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({to,from:M.from,kind:k==='inv'?'invoice':'receipt',number:tx[k],subject:(k==='inv'?'Invoice ':'Receipt ')+tx[k]+' – '+tx.m.name,html:docBody(k,tx),lang:lang(),link:location.href.split('#')[0]+'#doc-'+k+'-'+tx.id})});if(!x.ok)throw new Error('HTTP '+x.status);r.ok=true}catch(e){r.ok=false;r.err=e.message}(tx.sent=tx.sent||{})[k]=r;save();return r}
+const mailBox=rows=>`<div class="card" style="margin-top:14px"><h3>${t('E-mail delivery')}</h3>${rows.map(x=>`<div style="padding:10px 0;border-top:1px solid var(--line)"><b>${x.no}</b> <label for="to-${x.id}" class="sub">Recipient</label><input id="to-${x.id}" value="${esc(x.cust.email)}">${['inv','rcp'].map(k=>`<div style="margin-top:6px"><button class="btn sm" data-m="${k}" data-i="${x.id}">${k==='inv'?'Send invoice by email':'Send receipt by email'}</button> <a class="btn ghost sm" href="#doc-${k}-${x.id}">Preview</a> <span class="sub ${x.sent?.[k]?.ok?'good':'bad'}">${x.sent?.[k]?(x.sent[k].ok?'✓ ':'✗ '+esc(x.sent[k].err)+' · ')+new Date(x.sent[k].at).toLocaleString():''}</span></div>`).join('')}</div>`).join('')}</div>`;
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-m]');if(!b)return;b.disabled=true;await sendDoc(S.tx.find(x=>x.id===b.dataset.i),b.dataset.m,$('to-'+b.dataset.i).value.trim());route()});
+function settings(p){settingsBase(p);const M=S.mail;p.insertAdjacentHTML('beforeend',`<div class="card" style="margin-top:14px"><h3>E-mail delivery</h3><p class="mute sub">KASSA posts the document (HTML, invoice/receipt number, recipient, language) to your backend endpoint, which holds the Resend (or equivalent) API key, renders the PDF and sends the e-mail. Nothing is sent without it.</p><label for="mu">Endpoint URL (https)</label><input id="mu" value="${esc(M.url)}" placeholder="https://your-backend.example/api/send-document"><label for="mf">Sender address</label><input id="mf" value="${esc(M.from)}"><label style="display:flex;gap:8px;font-weight:400"><input id="ma" type="checkbox" style="width:auto" ${M.auto?'checked':''}>Send documents automatically after each recorded payment</label><div style="margin-top:12px"><button class="btn" id="msv">Save</button> <span id="mok" class="good"></span></div></div>`);
+ $('msv').onclick=()=>{const u=$('mu').value.trim();if(u&&!/^https:\/\//.test(u))return $('mok').innerHTML='<span class="bad">https:// required</span>';S.mail={url:u,from:$('mf').value.trim(),auto:$('ma').checked};save();$('mok').textContent='Saved'}}
+
+route();
 </script>
 </body>
 </html>
