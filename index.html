@@ -116,14 +116,24 @@ nav.side a{padding:13px 14px;border-radius:10px;font-size:16px}
 .app.open .scrim{opacity:1;pointer-events:auto}
 main.pane{padding:20px 16px calc(env(safe-area-inset-bottom,0px) + 48px)}
 .stats{grid-template-columns:1fr 1fr;gap:12px}.stat b{font-size:22px}.card.stat{padding:16px}
-.open{background:var(--navy);color:#fff;min-height:100svh;display:flex;flex-direction:column}
-.open .logo,.open .hero h1{color:#fff}.open .hero{flex:1;display:flex;flex-direction:column;justify-content:center}.open .hero p{color:rgba(255,255,255,.74)}
-.open .hero .btn{background:#fff;color:var(--navy);border-color:#fff}.open .hero .btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.4)}
-.open .chip{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16);color:#fff}.open .chip i{color:rgba(255,255,255,.7)}.open .up{color:#5be0a4}.open .down{color:#ff9b8f}
 }
 @media(prefers-reduced-motion:reduce){nav.side,.scrim{transition:none!important}}
 .pos{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0;border-top:1px solid var(--line)}.pos:first-child{border-top:0;padding-top:0}.pos:last-child{padding-bottom:0}.pl{display:flex;align-items:center;gap:12px;min-width:0}.pr{text-align:right;flex:none}
 nav.side a.pill.prof{display:inline-flex;align-items:center;gap:6px;padding:5px 11px 5px 9px;border-radius:999px;background:#eef0f4;color:var(--navy);font-size:13px;font-weight:600}nav.side a.pill.prof.on{background:var(--navy);color:#fff}
+@media(max-width:720px){
+.open{background:linear-gradient(180deg,#e6eaf5 0,var(--bg) 380px)}
+.hero{padding:24px 20px 20px}.hero p{font-size:16px;margin:14px 0 24px}
+.hero .btn{margin:0 0 12px}
+.coins{grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
+.coins .card{padding:16px;border-radius:14px}.coins .card b{font-size:16px}.coins .mute{font-size:12px;line-height:1.4}
+.coins .card:last-child:nth-child(odd){grid-column:1/-1}
+.sec{padding:40px 20px 0}.grid3{gap:12px}.two{margin-top:28px;padding:0 20px}
+.card{padding:18px;box-shadow:0 1px 3px rgba(15,27,61,.05)}
+main.pane h1{font-size:26px;margin-bottom:2px}
+main.pane .row>div[style*="text-align:right"]{text-align:left;margin-top:12px}
+main.pane .row>div[style*="text-align:right"] .btn{width:100%}
+#sts{grid-template-columns:1fr 1fr;gap:10px}#sts .card{padding:12px}#sts .card:last-child{grid-column:1/-1}
+}
 </style>
 </head>
 <body>
@@ -351,12 +361,12 @@ let coinTimer=null,cdays=1,ccur='eur',cpts=[],cview=[0,0],sc=null;
 const CG={BTC:'bitcoin',ETH:'ethereum',SOL:'solana',HYPE:'hyperliquid',XMR:'monero'};
 function coinPage(k){
   const c=COINS.find(x=>x.k===k.toUpperCase());if(!c)return home();
-  const id=CG[c.k],here=location.hash,fm=n=>typeof n==='number'?money(n,ccur.toUpperCase()):'—';
+  ccur=dc().toLowerCase();const id=CG[c.k],here=location.hash,fm=n=>typeof n==='number'?money(n,ccur.toUpperCase()):'—';
   root.innerHTML=`<div class="top"><a class="logo" href="#home">KASSA</a></div>
   <div class="sec" style="padding-top:8px;max-width:760px"><a class="btn ghost sm" href="${lastNonCoin}">← Back</a>
   <div style="display:flex;gap:12px;align-items:center;margin:14px 0">${dot(c).replace('margin-bottom:10px','')}<h1>${c.n} <span class="mute" style="font-size:18px">${c.k}</span></h1></div>
   <div class="card"><div style="font-size:34px;font-weight:700;letter-spacing:-.02em"><span id="px">…</span> <span id="pu" class="mute" style="font-size:20px"></span></div><div id="chg" style="font-weight:600"></div><div id="sts" class="stats"></div>
-  <div class="coinbtns">${[['1H','1h'],['24H',1],['7D',7],['1M',30],['1Y',365]].map(q=>`<button data-d="${q[1]}" class="${q[1]===cdays?'on':''}">${q[0]}</button>`).join('')}<span style="flex:1"></span>${['eur','usd'].map(v=>`<button data-c="${v}" class="${v===ccur?'on':''}">${v.toUpperCase()}</button>`).join('')}</div>
+  <div class="coinbtns">${[['1H','1h'],['24H',1],['7D',7],['1M',30],['1Y',365]].map(q=>`<button data-d="${q[1]}" class="${q[1]===cdays?'on':''}">${q[0]}</button>`).join('')}</div>
   <div id="ch"></div><div id="st" class="mute" style="font-size:12px;margin-top:8px">Loading…</div></div></div>`;
   const fail=m=>{if(location.hash!==here)return;$('st').textContent=m||'Market data is temporarily unavailable. Please try again in a moment.'};
   const api=async p=>{const r=await fetch('https://api.coingecko.com/api/v3'+p);if(!r.ok)throw new Error('http');return r.json()};
@@ -370,10 +380,10 @@ function coinPage(k){
   const getStats=async()=>{try{return await Promise.all(['eur','usd'].map(v=>api(`/coins/markets?vs_currency=${v}&ids=${id}`).then(a=>{if(!a[0])throw new Error('empty');return a[0]})))}catch(_){return getStatsOld()}};
   const getPts=async()=>{if(cdays==='1h'){try{const p=await getPtsOld();if(p.length>10)return p}catch(_){}}
     try{const r=await api(`/coins/${id}/market_chart?vs_currency=${ccur}&days=${cdays==='1h'?1:cdays}`);if(r.prices&&r.prices.length)return r.prices}catch(_){}return getPtsOld()};
-  const stats=async()=>{try{const[e,u]=await getStats();if(location.hash!==here||!e)return;
-    if(!PX[c.k]){$('px').textContent=money(e.current_price,'EUR');$('pu').textContent=money(u.current_price,'USD')}const ch=e.price_change_percentage_24h;if(!PX[c.k])$('chg').innerHTML=typeof ch==='number'?`<span class="${ch>=0?'up':'down'}">${ch>=0?'+':''}${ch.toFixed(2)}% (24h)</span>`:'';
+  const stats=async()=>{try{let[e,u]=await getStats();const A=dc(),B=A==='EUR'?'USD':'EUR';if(A==='USD')[e,u]=[u,e];if(location.hash!==here||!e)return;
+    if(!PX[c.k]){$('px').textContent=money(e.current_price,A);$('pu').textContent=money(u.current_price,B)}const ch=e.price_change_percentage_24h;if(!PX[c.k])$('chg').innerHTML=typeof ch==='number'?`<span class="${ch>=0?'up':'down'}">${ch>=0?'+':''}${ch.toFixed(2)}% (24h)</span>`:'';
     const b=(l,a,z)=>`<div class="card stat"><span class="mute sub">${l}</span><b style="font-size:16px">${a}</b><span class="mute sub">${z}</span></div>`,M=(n,v)=>money(n,v);
-    $('sts').innerHTML=b('24h high',M(e.high_24h,'EUR'),M(u.high_24h,'USD'))+b('24h low',M(e.low_24h,'EUR'),M(u.low_24h,'USD'))+b('24h volume',M(e.total_volume,'EUR'),M(u.total_volume,'USD'));
+    $('sts').innerHTML=b('24h high',M(e.high_24h,A),M(u.high_24h,B))+b('24h low',M(e.low_24h,A),M(u.low_24h,B))+b('24h volume',M(e.total_volume,A),M(u.total_volume,B));
     $('st').textContent='Data time '+new Date(e.last_updated).toLocaleString()+' · fetched '+new Date().toLocaleTimeString()+' · refresh every 30 s'}catch(x){fail()}};
   const build=()=>{$('ch').innerHTML=`<svg id="sv" viewBox="0 0 640 240" style="width:100%;touch-action:none;cursor:crosshair;display:block"><path id="ar" opacity=".08"/><path id="ln" fill="none" stroke-width="2" stroke-linejoin="round"/><g id="hv" style="display:none"><line id="vl" y1="0" y2="240" stroke="#999"/><circle id="dt" r="4" fill="#0f1b3d"/></g></svg><div id="tip" style="font-size:13px;min-height:20px;font-weight:600"></div><div id="rg" class="mute sub" style="display:flex;justify-content:space-between"></div>`;
     const s=$('sv'),fx=e=>{const r=s.getBoundingClientRect();return(e.clientX-r.left)/r.width};let dr=null;
@@ -468,6 +478,7 @@ const verifiedPage=ok=>shell(ok?`<h2>E-mail verified</h2><p class="mute">Your ad
 
 /*KASSA-LIVE*/
 let PX={},FX=0,PXT=0;
+const dc=()=>lang()==='fr'?'EUR':'USD';
 function profile(p){const cu=S.role==='customer',c=cu?S.cust:(S.prof=S.prof||{}),f=(id,l,v,ty,ac)=>`<label for="${id}">${l}</label><input id="${id}" type="${ty}" value="${esc(v||'')}" autocomplete="${ac}">`;
  p.innerHTML=`<h1>Profile</h1><div class="card" style="margin-top:14px">${cu?'':f('pb','Business name',S.merchant,'text','organization')}<div class="row"><div>${f('p1','First name',c.first,'text','given-name')}</div><div>${f('p2','Last name',c.last,'text','family-name')}</div></div>${f('p3','E-mail',c.email,'email','email')}${f('p4','Phone number',c.phone,'tel','tel')}${f('p5',cu?'Billing address':'Business address',cu?c.addr:S.tax.addr,'text','street-address')}${cu?f('p6','Country',c.country,'text','country-name'):''}<p class="mute sub">Changes are saved on this device. The e-mail and password you use to log in are not changed.</p><div style="margin-top:16px"><button class="btn" id="ps">Save</button> <span id="pk" class="good"></span></div></div>`;
  $('ps').onclick=()=>{const v=i=>$(i).value.trim();if(!/^\S+@\S+\.\S+$/.test(v('p3')))return $('pk').innerHTML='<span class="bad">Enter a valid e-mail.</span>';
@@ -518,20 +529,20 @@ const DX=[['ethereum',{BTC:'0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599',ETH:'0xC
 const tick=()=>`<div class="tick" aria-label="${t('Live prices')}">${COINS.map(c=>`<a class="chip" href="#coin-${c.k.toLowerCase()}"><span><b>${c.k}</b><i data-px="${c.k}">…</i></span><em data-pc="${c.k}"></em></a>`).join('')}</div>`;
 function menuInit(){const A=$('ap'),b=$('mb');if(!A||!b)return;const sh=o=>{A.classList.toggle('open',o);b.setAttribute('aria-expanded',o)};b.onclick=()=>sh(!A.classList.contains('open'));A.querySelector('.scrim').onclick=()=>sh(false);A.querySelectorAll('nav.side a').forEach(a=>a.addEventListener('click',()=>sh(false)))}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){const A=$('ap');if(A)A.classList.remove('open')}});
-const pxVal=k=>{const p=PX[k];if(!p)return null;return S.cur==='EUR'&&FX?{v:p.usd*FX,c:'EUR'}:{v:p.usd,c:'USD'}};
+const pxVal=k=>{const p=PX[k];if(!p)return null;return dc()==='EUR'&&FX?{v:p.usd*FX,c:'EUR'}:{v:p.usd,c:'USD'}};
 const posTx=()=>S.role==='customer'?myTx():S.tx;
 const holdNow=l=>{let v=0;for(const x of l){const p=PX[x.coin];if(!p||!FX)return null;v+=x.amt*p.usd*FX}return v};
 function vhPush(){const a=[['vh',S.tx]];if(S.cust&&!S.cust.guest)a.push(['vhc',myTx()]);let w=0;for(const[k,l]of a){if(!l.length)continue;const v=holdNow(l);if(v==null)continue;(S[k]=S[k]||[]).push([Date.now(),r2(v)]);if(S[k].length>1440)S[k]=S[k].slice(-1440);w=1}if(w)save()}
 function positions(p){p.innerHTML='<h1>Positions</h1><div id="pos"></div><p class="mute sub" id="pxt" style="margin-top:12px"></p>';pxPaint()}
-function posPaint(h){const l=posTx(),cu=S.role==='customer';
+function posPaint(h){const l=posTx(),cu=S.role==='customer',D=dc(),Z=D==='EUR'?1:1/(FX||1),M=n=>money(n*Z,D);
  if(!l.length){h.innerHTML=`<div class="card" style="margin-top:14px"><p class="mute">No positions yet. Crypto ${cu?'you paid':'you received'} will appear here with its live value.</p></div>`;return}
  const now=holdNow(l);if(now==null){h.innerHTML='<div class="card" style="margin-top:14px"><p class="mute">Waiting for live prices…</p></div>';return}
  const by={},cb={};l.forEach(x=>{by[x.coin]=(by[x.coin]||0)+x.amt;cb[x.coin]=(cb[x.coin]||0)+(x.eurv||0)});
  const ref=l.reduce((a,x)=>a+(x.eurv||0),0),d=now-ref,pc=ref?d/ref*100:0,vh=(S[cu?'vhc':'vh']||[]).slice(-300);let sp='';
  if(vh.length>1){const ys=vh.map(q=>q[1]),a=Math.min(...ys),z=Math.max(...ys),n=vh.length-1,d2=vh.map((q,i)=>(i?'L':'M')+(i/n*300).toFixed(1)+' '+(76-(q[1]-a)/((z-a)||1)*72).toFixed(1)).join('');sp=`<svg viewBox="0 0 300 80" preserveAspectRatio="none" style="width:100%;height:80px;display:block;margin-top:12px" role="img" aria-label="Value over time"><path d="${d2}" fill="none" stroke="${ys[n]>=ys[0]?'#1f9d63':'#c0392b'}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`}
- h.innerHTML=`<div class="card" style="margin-top:14px"><span class="mute">Total value</span><div class="hv"><b>${money(now,'EUR')}</b><span class="${d>=0?'up':'down'}">${d>=0?'+':''}${money(d,'EUR')} (${pc.toFixed(2)}%)</span></div><div class="mute sub">${cu?'Paid':'Received'} (value at payment): ${money(ref,'EUR')}</div>${sp}</div>
- <div class="card" style="margin-top:14px">${COINS.filter(c=>by[c.k]).map(c=>{const q=PX[c.k],v=by[c.k]*q.usd*FX,e=v-cb[c.k],ch=q.ch;return `<div class="pos"><div class="pl">${lg(c.k,34)}<div><b>${c.n}</b><div class="mute sub">${by[c.k]} ${c.k} · ${money(q.usd*FX,'EUR')}${typeof ch==='number'?` <span class="${ch>=0?'up':'down'}">${ch>=0?'+':''}${ch.toFixed(2)}%</span>`:''}</div></div></div><div class="pr"><b>${money(v,'EUR')}</b><div class="sub ${e>=0?'up':'down'}">${e>=0?'+':''}${money(e,'EUR')}</div></div></div>`}).join('')}</div>`}
-function coinLive(){const k=(location.hash.match(/^#coin-(\w+)/)||[])[1],p=k&&PX[k.toUpperCase()];if(!p||!$('px'))return;$('px').textContent=FX?money(p.usd*FX,'EUR'):money(p.usd,'USD');$('pu').textContent=FX?money(p.usd,'USD'):'';const ch=p.ch;$('chg').innerHTML=typeof ch==='number'?`<span class="${ch>=0?'up':'down'}">${ch>=0?'+':''}${ch.toFixed(2)}% (24h)</span>`:''}
+ h.innerHTML=`<div class="card" style="margin-top:14px"><span class="mute">Total value</span><div class="hv"><b>${M(now)}</b><span class="${d>=0?'up':'down'}">${d>=0?'+':''}${M(d)} (${pc.toFixed(2)}%)</span></div><div class="mute sub">${cu?'Paid':'Received'} (value at payment): ${M(ref)}</div>${sp}</div>
+ <div class="card" style="margin-top:14px">${COINS.filter(c=>by[c.k]).map(c=>{const q=PX[c.k],v=by[c.k]*q.usd*FX,e=v-cb[c.k],ch=q.ch;return `<div class="pos"><div class="pl">${lg(c.k,34)}<div><b>${c.n}</b><div class="mute sub">${by[c.k]} ${c.k} · ${M(q.usd*FX)}${typeof ch==='number'?` <span class="${ch>=0?'up':'down'}">${ch>=0?'+':''}${ch.toFixed(2)}%</span>`:''}</div></div></div><div class="pr"><b>${M(v)}</b><div class="sub ${e>=0?'up':'down'}">${e>=0?'+':''}${M(e)}</div></div></div>`}).join('')}</div>`}
+function coinLive(){const k=(location.hash.match(/^#coin-(\w+)/)||[])[1],p=k&&PX[k.toUpperCase()];if(!p||!$('px'))return;const E=dc()==='EUR'&&FX;$('px').textContent=E?money(p.usd*FX,'EUR'):money(p.usd,'USD');$('pu').textContent=FX?(E?money(p.usd,'USD'):money(p.usd*FX,'EUR')):'';const ch=p.ch;$('chg').innerHTML=typeof ch==='number'?`<span class="${ch>=0?'up':'down'}">${ch>=0?'+':''}${ch.toFixed(2)}% (24h)</span>`:''}
 function pxPaint(){coinLive();document.querySelectorAll('[data-px]').forEach(e=>{const x=pxVal(e.dataset.px);e.textContent=x?money(x.v,x.c):'…'});
  document.querySelectorAll('[data-pc]').forEach(e=>{const p=PX[e.dataset.pc];if(p&&typeof p.ch==='number'){e.textContent=(p.ch>=0?'+':'')+p.ch.toFixed(2)+'%';e.className=p.ch>=0?'up':'down'}});
  const h=$('pos');if(h)posPaint(h);const u=$('pxt');if(u&&PXT){const o=COINS.filter(c=>PX[c.k]&&PX[c.k].src!=='DexScreener').map(c=>c.k+': '+PX[c.k].src);u.textContent=t('Updated')+' '+new Date(PXT).toLocaleTimeString()+' · DexScreener'+(o.length?' ('+o.join(', ')+')':'')}}
