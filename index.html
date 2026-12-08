@@ -352,8 +352,8 @@ const CG={BTC:'bitcoin',ETH:'ethereum',SOL:'solana',HYPE:'hyperliquid',XMR:'mone
 function coinPage(k){
   const c=COINS.find(x=>x.k===k.toUpperCase());if(!c)return home();
   const id=CG[c.k],here=location.hash,fm=n=>typeof n==='number'?money(n,ccur.toUpperCase()):'—';
-  root.innerHTML=`<div class="top"><a class="logo" href="#home">KASSA</a><a class="btn ghost sm" href="${lastNonCoin}">← Back</a></div>
-  <div class="sec" style="padding-top:8px;max-width:760px">
+  root.innerHTML=`<div class="top"><a class="logo" href="#home">KASSA</a></div>
+  <div class="sec" style="padding-top:8px;max-width:760px"><a class="btn ghost sm" href="${lastNonCoin}">← Back</a>
   <div style="display:flex;gap:12px;align-items:center;margin:14px 0">${dot(c).replace('margin-bottom:10px','')}<h1>${c.n} <span class="mute" style="font-size:18px">${c.k}</span></h1></div>
   <div class="card"><div style="font-size:34px;font-weight:700;letter-spacing:-.02em"><span id="px">…</span> <span id="pu" class="mute" style="font-size:20px"></span></div><div id="chg" style="font-weight:600"></div><div id="sts" class="stats"></div>
   <div class="coinbtns">${[['1h','1h'],['24h',1],['7d',7],['30d',30],['1y',365],['All','max']].map(q=>`<button data-d="${q[1]}" class="${q[1]===cdays?'on':''}">${q[0]}</button>`).join('')}<span style="flex:1"></span>${['eur','usd'].map(v=>`<button data-c="${v}" class="${v===ccur?'on':''}">${v.toUpperCase()}</button>`).join('')}</div>
@@ -361,10 +361,10 @@ function coinPage(k){
   const fail=m=>{if(location.hash!==here)return;$('st').textContent=m||'Market data is temporarily unavailable. Please try again in a moment.'};
   const api=async p=>{const r=await fetch('https://api.coingecko.com/api/v3'+p);if(!r.ok)throw new Error('http');return r.json()};
   const cc=async p=>{const r=await fetch('https://min-api.cryptocompare.com/data'+p,{signal:AbortSignal.timeout(10000)});if(!r.ok)throw new Error('http');const j=await r.json();if(j.Response==='Error')throw new Error('cc');return j};
-  const getStats=async()=>{try{return await Promise.all(['eur','usd'].map(v=>api(`/coins/markets?vs_currency=${v}&ids=${id}`).then(a=>{if(!a[0])throw new Error('empty');return a[0]})))}catch(_){
+  const getStats=async()=>{{
     const j=await cc(`/pricemultifull?fsyms=${c.k}&tsyms=EUR,USD`),R=j.RAW[c.k];if(!R)throw new Error('cc');
     return ['EUR','USD'].map(v=>{const x=R[v];return{current_price:x.PRICE,price_change_percentage_24h:x.CHANGEPCT24HOUR,high_24h:x.HIGH24HOUR,low_24h:x.LOW24HOUR,total_volume:x.VOLUME24HOURTO,last_updated:new Date(x.LASTUPDATE*1000).toISOString()}})}};
-  const getPts=async()=>{try{const r=await api(`/coins/${id}/market_chart?vs_currency=${ccur}&days=${cdays==='1h'?1:cdays}`);if(!r.prices||!r.prices.length)throw new Error('empty');return r.prices}catch(_){
+  const getPts=async()=>{{
     const q={'1h':'histominute?limit=60','1':'histominute?aggregate=5&limit=288','7':'histohour?limit=168','30':'histohour?limit=720','365':'histoday?limit=365','max':'histoday?allData=true'}[String(cdays)];
     const j=await cc(`/v2/${q}&fsym=${c.k}&tsym=${ccur.toUpperCase()}`);return j.Data.Data.filter(x=>x.close>0).map(x=>[x.time*1000,x.close])}};
   const stats=async()=>{try{const[e,u]=await getStats();if(location.hash!==here||!e)return;
@@ -383,7 +383,7 @@ function coinPage(k){
     const ln=d.map((p,i)=>(i?'L':'M')+sx(p[0]).toFixed(1)+' '+sy(p[1]).toFixed(1)).join(''),col=ys[ys.length-1]>=ys[0]?'#1f9d63':'#c0392b';sc={d,sx,sy};
     $('ln').setAttribute('d',ln);$('ln').setAttribute('stroke',col);$('ar').setAttribute('d',ln+`L${sx(x1)} ${H}L${sx(x0)} ${H}Z`);$('ar').setAttribute('fill',col);$('rg').innerHTML=`<span>Low ${fm(y0)}</span><span>${new Date(x0).toLocaleDateString()} → ${new Date(x1).toLocaleDateString()}</span><span>High ${fm(y1)}</span>`};
   const chart=async()=>{try{let pts=await getPts();if(location.hash!==here||!pts.length)return;
-    if(cdays==='1h'){const e=pts[pts.length-1][0];pts=pts.filter(p=>p[0]>=e-3600000)}cpts=pts;cview=[0,pts.length-1];build()}catch(e){fail()}};
+    if(cdays==='1h'){const e=pts[pts.length-1][0];pts=pts.filter(p=>p[0]>=e-3600000)}const lp=PX[c.k];if(lp&&(ccur==='usd'||FX))pts.push([Date.now(),ccur==='usd'?lp.usd:lp.usd*FX]);cpts=pts;cview=[0,pts.length-1];build()}catch(e){fail()}};
   root.querySelectorAll('button[data-d]').forEach(b=>b.onclick=()=>{cdays=b.dataset.d==='max'||b.dataset.d==='1h'?b.dataset.d:+b.dataset.d;root.querySelectorAll('button[data-d]').forEach(x=>x.classList.toggle('on',x===b));chart()});
   root.querySelectorAll('button[data-c]').forEach(b=>b.onclick=()=>{ccur=b.dataset.c;root.querySelectorAll('button[data-c]').forEach(x=>x.classList.toggle('on',x===b));chart()});
   coinLive();stats();chart();let n=0;coinTimer=setInterval(()=>{stats();if(++n%2===0&&cview[0]===0&&cview[1]===cpts.length-1)chart()},30000);
