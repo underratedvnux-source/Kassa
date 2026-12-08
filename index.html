@@ -140,7 +140,15 @@ main.pane .row>div[style*="text-align:right"] .btn{width:100%}
 #pbar .chip{min-width:138px;padding:8px 10px}#pbar .chip svg{width:26px;height:26px}
 #pbar .nx{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--navy);font-size:18px;font-weight:700;cursor:pointer;display:grid;place-items:center;padding:0;line-height:1}
 #pbar .nx:hover{background:var(--navy);color:#fff}
-body{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+.crw{position:relative;max-width:1040px;margin:0 auto}
+.coins.crow{display:flex;flex-wrap:nowrap;overflow-x:auto;scroll-behavior:smooth;scrollbar-width:none;gap:12px;padding:0 20px;margin:0;max-width:none}
+.crow::-webkit-scrollbar{display:none}
+.coins.crow .card{flex:0 0 calc((100% - 48px)/5);min-width:150px}
+.coins.crow .card:last-child:nth-child(odd){grid-column:auto}
+.nx2{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--navy);font-size:20px;font-weight:700;cursor:pointer;display:grid;place-items:center;padding:0;line-height:1;box-shadow:0 2px 8px rgba(15,27,61,.15);z-index:2}
+.nx2:hover{background:var(--navy);color:#fff}
+body.hasbar{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+#pbar{display:none}body.hasbar #pbar{display:block}
 </style>
 </head>
 <body>
@@ -165,6 +173,10 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 const money=(n,c)=>new Intl.NumberFormat(lang()==='fr'?'fr-FR':'en',{style:'currency',currency:c||S.cur}).format(n);
 const lg=(k,z=18)=>`<svg class="lg" width="${z}" height="${z}" role="img" aria-label="${k}"><use href="#i-${k}"/></svg>`,dot=c=>lg(c.k,36).replace('class="lg"','class="lg" style="display:block;margin-bottom:10px"');
 const root=$('root');
+const coinRow=(net)=>`<div class="crw"><div class="coins crow">${COINS.map(c=>`<a class="card" href="#coin-${c.k.toLowerCase()}" style="text-decoration:none">${dot(c)}<b>${c.n}</b><div class="mute">${c.k}${net?' · '+c.net:''}</div><div style="font-size:15px;font-weight:600;margin-top:6px"><span data-px="${c.k}">…</span> <span data-pc="${c.k}" style="font-size:12px"></span></div></a>`).join('')}</div><button class="nx2" type="button" aria-label="Tron">›</button></div>`;
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.nx2');if(!b)return;const r=b.parentNode.querySelector('.crow'),end=r.scrollLeft+r.clientWidth>=r.scrollWidth-4;r.scrollTo({left:end?0:r.scrollWidth,behavior:'smooth'})});
+document.addEventListener('scroll',e=>{const r=e.target;if(!r.classList||!r.classList.contains('crow'))return;const b=r.parentNode.querySelector('.nx2'),end=r.scrollLeft+r.clientWidth>=r.scrollWidth-4;b.textContent=end?'‹':'›';b.setAttribute('aria-label',end?'Bitcoin':'Tron')},true);
+const loggedIn=()=>!!(S.sellerOk||S.merchant||(S.cust&&!S.cust.guest));
 let payCoin=null,lastNonCoin='#home';
 
 const vatOpts=()=>S.tax.rates.map(r=>`<option>${r}</option>`).join('');
@@ -184,7 +196,7 @@ function route(){
   if(h.startsWith('me'))return app(h.slice(3)||'dashboard','customer');
   home();
 }
-addEventListener('hashchange',route);
+addEventListener('hashchange',()=>{route();barShow()});
 
 function home(){
   root.innerHTML=`
@@ -192,7 +204,7 @@ function home(){
   <section class="hero"><h1>Accept crypto payments. Simply.</h1>
   <p>Create a link, share it, get paid straight to your own wallet. Customers pay from their own wallet and get a receipt and invoice.</p>
   <a class="btn" href="#signup-seller">Get started as a seller</a> <a class="btn ghost" href="#signup-customer">Get started as a customer</a></section></div>
-  <div class="coins">${COINS.map(c=>`<a class="card" href="#coin-${c.k.toLowerCase()}" style="text-decoration:none">${dot(c)}<b>${c.n}</b><div class="mute">${c.k} · ${c.net}</div><div style="font-size:15px;font-weight:600;margin-top:6px"><span data-px="${c.k}">…</span> <span data-pc="${c.k}" style="font-size:12px"></span></div></a>`).join('')}</div>
+  ${coinRow(true)}
   <div class="two"><div class="card"><span class="pill">For sellers</span><h3 style="margin:8px 0">Get paid, stay compliant</h3><p class="mute">Payment links, 6 wallets, customer records, VAT-aware invoices and receipts.</p><a class="btn sm" href="#signup-seller">Start selling</a></div>
   <div class="card"><span class="pill">For customers</span><h3 style="margin:8px 0">Pay and keep every proof</h3><p class="mute">One place for your payments, invoices and receipts, and the merchants you paid. You keep your keys.</p><a class="btn ghost sm" href="#signup-customer">Create my account</a></div></div>
   <section class="sec" id="how"><h2>How KASSA works</h2><div class="grid3">
@@ -210,7 +222,7 @@ function privacy(){
   root.innerHTML=`<div class="top"><a class="logo" href="#home">KASSA</a></div><div class="sec" style="max-width:700px"><h1>Privacy policy</h1>
   <p class="mute">Data collected: details you type (name, e-mail, optional phone, billing address). They are shared with a merchant only after payment validation and with your consent. Purpose: receipt, invoice, customer relationship. You can access, export, correct or delete your account data in your settings; accounting records must be kept by the merchant for the legal retention period. No data is taken from other sources.</p></div>`;
 }
-function markets(p){p.innerHTML=`<h1>Crypto Markets</h1><div class="coins" style="padding:16px 0 0">${COINS.map(c=>`<a class="card" href="#coin-${c.k.toLowerCase()}" style="text-decoration:none">${dot(c)}<b>${c.n}</b><div class="mute">${c.k}</div><div style="font-size:15px;font-weight:600;margin-top:6px"><span data-px="${c.k}">…</span> <span data-pc="${c.k}" style="font-size:12px"></span></div></a>`).join('')}</div>`;pxPaint()}
+function markets(p){p.innerHTML=`<h1>Crypto Markets</h1>${coinRow(false)}`;pxPaint()}
 function app(tab,role){
   const T=ROLES[role],pre=role==='seller'?'app':'me',[a,...r]=tab.split('-'),sub=r.join('-');
   if(role==='customer'&&(!S.cust||S.cust.guest))return location.hash='#signup-customer';
@@ -535,6 +547,7 @@ const pt=k=>{for(const[r,v]of PT)if(r.test(k))return k.replace(r,v);return''};
 Object.assign(FR,{'Live prices':'Cours en direct','Updated':'Mis à jour','Value of your crypto':'Valeur de vos cryptos','Received (at payment)':'Reçu (à la date du paiement)','Record a payment to follow how its value evolves.':'Enregistrez un paiement pour suivre l’évolution de sa valeur.','Waiting for live prices…':'En attente des cours en direct…'});
 const DX=[['ethereum',{BTC:'0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599',ETH:'0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2'}],['solana',{SOL:'So11111111111111111111111111111111111111112'}],['hyperevm',{HYPE:'0x5555555555555555555555555555555555555555'}]];
 const tick=()=>`<div class="tick" id="tk" role="navigation" aria-label="${t('Live prices')}">${COINS.map(c=>`<a class="chip" id="ch-${c.k}" href="#coin-${c.k.toLowerCase()}">${lg(c.k,26)}<span><b>${c.k}</b><i data-px="${c.k}">…</i></span><em data-pc="${c.k}"></em></a>${c.k==='XMR'?'<button class="nx" id="nx" type="button" aria-label="Tron">›</button>':''}`).join('')}</div>`;
+function barShow(){const h=location.hash.slice(1);document.body.classList.toggle('hasbar',loggedIn()&&(h.startsWith('app')||h.startsWith('me')||h.startsWith('coin-')))}
 function barInit(){let B=$('pbar');if(!B){B=document.createElement('div');B.id='pbar';document.body.appendChild(B)}B.innerHTML=tick();const T=$('tk'),n=$('nx');let fw=true;
  n.onclick=()=>{if(fw){T.scrollTo({left:T.scrollWidth,behavior:'smooth'})}else{T.scrollTo({left:0,behavior:'smooth'})}};
  const upd=()=>{fw=T.scrollLeft+T.clientWidth<T.scrollWidth-4;n.textContent=fw?'›':'‹';n.setAttribute('aria-label',fw?'Tron':'Bitcoin')};T.addEventListener('scroll',upd,{passive:true});addEventListener('resize',upd);upd();pxPaint()}
@@ -564,6 +577,8 @@ async function pxPoll(){const got={},J=async u=>{const r=await fetch(u,{signal:A
  if(miss.length||!got._fx)try{const j=await J(`https://api.coingecko.com/api/v3/simple/price?ids=${[...ks.map(k=>CG[k]),'usd-coin'].join(',')}&vs_currencies=usd,eur&include_24hr_change=true`);
   miss.forEach(k=>{const x=j[CG[k]];if(x&&x.usd)got[k]={usd:x.usd,ch:x.usd_24h_change,src:'CoinGecko'}});if(!got._fx&&j['usd-coin']&&j['usd-coin'].eur>0)got._fx=j['usd-coin'].eur}catch(e){}
  miss=ks.filter(k=>!got[k]);
+ if(miss.length)try{const BN={BTC:'BTCUSDT',ETH:'ETHUSDT',SOL:'SOLUSDT',HYPE:'HYPEUSDT',TRX:'TRXUSDT'},sy=miss.filter(k=>BN[k]).map(k=>BN[k]);if(sy.length){const a=await J('https://api.binance.com/api/v3/ticker/24hr?symbols='+encodeURIComponent(JSON.stringify(sy)));a.forEach(x=>{const k=miss.find(q=>BN[q]===x.symbol);if(k&&+x.lastPrice>0)got[k]={usd:+x.lastPrice,ch:+x.priceChangePercent,src:'Binance'}})}}catch(e){}
+ miss=ks.filter(k=>!got[k]);
  if(miss.length)await Promise.all(DX.map(async([ch,m])=>{const mm=Object.entries(m).filter(([k])=>miss.includes(k));if(!mm.length)return;try{const a=await J(`https://api.dexscreener.com/tokens/v1/${ch}/${mm.map(x=>x[1]).join(',')}`);
   for(const[k,ad]of mm){const b=(Array.isArray(a)?a:[]).filter(p=>p.baseToken&&p.baseToken.address.toLowerCase()===ad.toLowerCase()&&+p.priceUsd>0).sort((x,y)=>(y.liquidity?.usd||0)-(x.liquidity?.usd||0))[0];if(b)got[k]={usd:+b.priceUsd,ch:b.priceChange?.h24,src:'DexScreener'}}}catch(e){}}));
  if(!got._fx)try{const j=await J('https://min-api.cryptocompare.com/data/price?fsym=USD&tsyms=EUR');if(j.EUR>0)got._fx=j.EUR}catch(e){}
@@ -571,7 +586,7 @@ async function pxPoll(){const got={},J=async u=>{const r=await fetch(u,{signal:A
  if(Object.keys(got).length){Object.assign(PX,got);PXT=Date.now();vhPush()}pxPaint()}
 function pxStart(){pxPoll().then(()=>{if(!Object.keys(PX).length)setTimeout(pxPoll,4000)});setInterval(()=>{if(!document.hidden)pxPoll()},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-PXT>65000)pxPoll()})}
 
-route();barInit();pxStart();
+route();barInit();barShow();pxStart();
 </script>
 </body>
 </html>
