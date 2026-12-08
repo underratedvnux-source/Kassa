@@ -59,11 +59,46 @@ th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}th{co
 code.addr{display:block;word-break:break-all;background:var(--bg);border-radius:8px;padding:10px;font-size:13px}
 @media(max-width:720px){.app{grid-template-columns:1fr}nav.side{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:10px}nav.side .logo{display:none}main.pane{padding:16px}}
 .chart{width:100%;height:auto;display:block;margin-top:8px}.up{color:var(--ok)}.down{color:#c0392b}.rcp{font:13px/1.5 "Courier New",monospace;width:320px;max-width:100%;margin:0 auto;background:#fff;padding:18px;border:1px dashed #999}.rcp hr{border:0;border-top:1px dashed #999}.r{display:flex;justify-content:space-between;gap:8px}.inv{background:#fff;border:1px solid var(--line);padding:28px;max-width:720px;margin:0 auto}.sub{font-size:12px}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;max-width:1040px;margin:32px auto 0;padding:0 20px}
-.lg{vertical-align:-3px;flex:none}.coins .card{display:flex;flex-direction:column}.coins .card>div:last-child{margin-top:auto!important;padding-top:12px}.coinbtns button{display:inline-flex;gap:6px;align-items:center}#lang{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);right:14px;z-index:50}#lang button{font:inherit}#lb{display:flex;align-items:center;gap:8px;background:#fff;color:var(--navy);border:1px solid var(--line);border-radius:999px;padding:6px 10px 6px 8px;font-size:13px;font-weight:600;cursor:pointer}#lb:hover{background:var(--bg)}#lm{position:absolute;right:0;top:calc(100% + 6px);min-width:150px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:4px;box-shadow:0 8px 24px rgba(15,27,61,.12)}#lm[hidden]{display:none}#lm button{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;color:var(--ink);padding:8px 10px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;text-align:left}#lm button:hover{background:var(--bg)}#lm button i{margin-left:auto;font-style:normal;color:var(--navy);visibility:hidden}#lm button[aria-selected=true]{font-weight:600}#lm button[aria-selected=true] i{visibility:visible}select{appearance:none;-webkit-appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%230f1b3d' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center/14px;padding-right:32px;cursor:pointer}select[multiple]{background-image:none;padding-right:11px}option:checked{background:var(--navy);color:#fff}input[type=checkbox]{accent-color:var(--navy)}input[type=number]{-moz-appearance:textfield}input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}input[type=date]{color-scheme:light}</style>
+.lg{vertical-align:-3px;flex:none}.coins .card{display:flex;flex-direction:column}.coins .card>div:last-child{margin-top:auto!important;padding-top:12px}.coinbtns button{display:inline-flex;gap:6px;align-items:center}#lang{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);right:14px;z-index:50}#lang button{font:inherit}#lb{display:flex;align-items:center;gap:8px;background:#fff;color:var(--navy);border:1px solid var(--line);border-radius:999px;padding:6px 10px 6px 8px;font-size:13px;font-weight:600;cursor:pointer}#lb:hover{background:var(--bg)}#lm{position:absolute;right:0;top:calc(100% + 6px);min-width:150px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:4px;box-shadow:0 8px 24px rgba(15,27,61,.12)}#lm[hidden]{display:none}#lm button{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;color:var(--ink);padding:8px 10px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;text-align:left}#lm button:hover{background:var(--bg)}#lm button i{margin-left:auto;font-style:normal;color:var(--navy);visibility:hidden}#lm button[aria-selected=true]{font-weight:600}#lm button[aria-selected=true] i{visibility:visible}select{appearance:none;-webkit-appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%230f1b3d' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center/14px;padding-right:32px;cursor:pointer}select[multiple]{background-image:none;padding-right:11px}option:checked{background:var(--navy);color:#fff}input[type=checkbox]{accent-color:var(--navy)}input[type=number]{-moz-appearance:textfield}input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}input[type=date]{color-scheme:light}/* mobile comfort */
+html{-webkit-text-size-adjust:100%}
+@media(max-width:720px){
+body{font-size:16px;line-height:1.65}
+h1{font-size:28px;line-height:1.15}h2{font-size:22px;line-height:1.25}h3{font-size:18px}
+.top{padding:20px 20px 12px}
+.hero{padding:36px 20px 28px}.hero h1{font-size:clamp(34px,10vw,44px);line-height:1.08}
+.hero p{font-size:17px;line-height:1.6;margin:20px 0 30px}
+.hero .btn{display:block;text-align:center;margin:0 0 14px}
+.coins{grid-template-columns:1fr;gap:16px;padding:0 20px}
+.sec{padding:52px 20px 0}.sec h2{margin-bottom:6px}
+.grid3{grid-template-columns:1fr;gap:16px;margin-top:20px}
+footer{margin-top:64px;padding:28px 20px 48px;line-height:1.7}
+details{padding:16px 0}summary{line-height:1.5;padding:2px 0}details p{margin:12px 0 4px}
+.card{padding:22px;border-radius:14px}
+.btn{padding:14px 22px;min-height:48px;border-radius:10px;font-size:16px}
+.btn.sm{padding:10px 16px;min-height:42px;font-size:15px}
+label{font-size:14px;margin:18px 0 6px}
+input,select,textarea{font-size:16px;padding:14px;border-radius:10px;min-height:48px}
+input[type=checkbox],input[type=radio]{min-height:0}
+.row{gap:0}.row>*{min-width:100%}
+.pay{margin:24px auto 40px;padding:0 20px}
+.coinbtns{gap:10px;margin:16px 0}.coinbtns button{padding:12px 16px;min-height:46px;border-radius:10px}
+code.addr{font-size:14px;padding:14px;line-height:1.6}
+.app{display:block}
+nav.side{position:sticky;top:0;z-index:20;gap:8px;padding:56px 16px 12px;background:#fff}
+nav.side a{flex:none;white-space:nowrap;padding:11px 16px;border-radius:999px;font-size:15px}
+main.pane{padding:24px 20px 56px}
+main.pane .card{overflow-x:auto}
+.stats{grid-template-columns:1fr;gap:16px;margin:22px 0}.stat b{font-size:30px;margin-top:4px}
+th,td{padding:14px 12px}.scroll th,.scroll td{white-space:nowrap}
+.note{padding:14px 16px;line-height:1.55}
+.pill{padding:4px 12px;font-size:13px}
+}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="sg" gradientUnits="userSpaceOnUse" x1="24" y1="70" x2="76" y2="28"><stop offset="0" stop-color="#DC1FFF"/><stop offset=".5" stop-color="#8E86F0"/><stop offset="1" stop-color="#00FFA3"/></linearGradient><symbol id="i-BTC" viewBox="0 0 24 24"><path fill="#F7931A" d="M23.638 14.904c-1.602 6.43-8.113 10.34-14.542 8.736C2.67 22.05-1.244 15.525.362 9.105 1.962 2.67 8.475-1.243 14.9.358c6.43 1.605 10.342 8.115 8.738 14.548zm-6.35-4.613c.24-1.59-.974-2.45-2.64-3.03l.54-2.153-1.315-.33-.525 2.107c-.345-.087-.705-.167-1.064-.25l.526-2.127-1.32-.33-.54 2.165q-.428-.1-.84-.2l-1.815-.45-.35 1.407s.975.225.955.236c.535.136.63.486.615.766l-1.477 5.92c-.075.166-.24.406-.614.314.015.02-.96-.24-.96-.24l-.66 1.51 1.71.426.93.242-.54 2.19 1.32.327.54-2.17c.36.1.705.19 1.05.273l-.51 2.154 1.32.33.545-2.19c2.24.427 3.93.257 4.64-1.774.57-1.637-.03-2.58-1.217-3.196.854-.193 1.5-.76 1.68-1.93h.01zm-3.01 4.22c-.404 1.64-3.157.75-4.05.53l.72-2.9c.896.23 3.757.67 3.33 2.37m.41-4.24c-.37 1.49-2.662.735-3.405.55l.654-2.64c.744.18 3.137.524 2.75 2.084z"/></symbol><symbol id="i-ETH" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#627EEA"/><path fill="#fff" d="M50 12.5 26.6 50.4 50 40.4zM26.6 55.4 50 68.6v18.7z"/><path fill="#C1CAF5" d="M50 12.5l23.4 37.9L50 40.4zM26.6 50.4 50 40.4v23.9zM73.4 55.4 50 68.6v18.7z"/><path fill="#8599EE" d="M73.4 50.4 50 40.4v23.9z"/></symbol><symbol id="i-SOL" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#000"/><path fill="url(#sg)" d="M33.7 27.8h41.6l-9.7 10.4H24zM24 43.9h41.6l9.7 10.4H33.7zM33.7 60h41.6l-9.7 10.4H24z"/></symbol><symbol id="i-XMR" viewBox="0 0 24 24"><path fill="#FF6600" d="M12 0C5.365 0 0 5.373 0 12.015c0 1.335.228 2.607.618 3.81h3.577V5.729L12 13.545l7.805-7.815v10.095h3.577c.389-1.203.618-2.475.618-3.81C24 5.375 18.635 0 12 0m-1.788 15.307-3.417-3.421v6.351H1.758C3.87 21.689 7.678 24 12 24s8.162-2.311 10.245-5.764h-5.04v-6.351l-3.386 3.421-1.788 1.79-1.814-1.79z"/></symbol><symbol id="i-HYPE" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#072723"/><path fill="#97FCE4" d="M12 5c-3 0-5 2.2-5 5 0 1.2.4 2 1 2.8.9 1.2 2.4 1.4 3.2.6.7-.7.9-1.7 1.8-1.7s1.3.8 1.3 2.1c0 1.6-1 2.7-2.3 3.4 3.3.3 6-2.2 6-5.6C18 7.2 15.5 5 12 5z"/></symbol></defs></svg>
 <div id="root"></div>
+<script>window.KASSA_CONFIG={url:"https://zplvaoqximfvwvtcfrgr.supabase.co",key:"sb_publishable_zFGcXIBIueZkF5Eypsaysg_JNLgXn21"}</script>
 <script>
 const COINS=[
  {k:'BTC',n:'Bitcoin',net:'Bitcoin',c:'#f7931a',re:/^(bc1[a-z0-9]{25,87}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})$/},
@@ -94,8 +129,8 @@ function route(){
   if(h.startsWith('coin-'))return coinPage(h.slice(5));
   if(h.startsWith('pay-'))return pay(h.slice(4));
   if(h.startsWith('doc-'))return docPage(h.slice(4));
-  if(h.startsWith('signup-')){if(h==='signup-seller'){S.merchant=S.merchant||'My business';S.sellerOk=true;save();location.hash='#app-wallets'}else{if(S.cust&&!S.cust.guest){location.hash='#me'}else signup('customer')}return}
-  if(h==='privacy')return privacy();
+  if(h.startsWith('signup-')){signup(h==='signup-seller'?'seller':'customer');return}
+  if(h==='privacy')return privacy();if(h==='login')return loginPage();if(h==='verified'||h==='verified-error')return verifiedPage(h==='verified');
   if(h.startsWith('app'))return app(h.slice(4)||'dashboard','seller');
   if(h.startsWith('me'))return app(h.slice(3)||'dashboard','customer');
   home();
@@ -121,19 +156,6 @@ function home(){
    <details><summary>Does an invoice mean my taxes are declared?</summary><p class="mute">No. KASSA PDFs/pages are not a certified e-invoice and nothing is filed with the tax authorities.</p></details>
    <details><summary>Which coins are supported?</summary><p class="mute">Bitcoin, Ethereum, Solana, Hyperliquid and Monero.</p></details></section>
   <footer>© KASSA · Terms · <a href="#privacy">Privacy</a> · Legal notice</footer>`;
-}
-function signup(role){
-  const s=role==='seller';
-  root.innerHTML=`<div class="top"><a class="logo" href="#home">KASSA</a></div><div class="pay"><div class="card"><h2>${s?'Create your seller account':'Create your customer account'}</h2>
-  ${s?'<label for="a1">Business name</label><input id="a1"><label for="a2">E-mail</label><input id="a2" type="email">':'<div class="row"><div><label for="a1">First name</label><input id="a1" autocomplete="given-name"></div><div><label for="a3">Last name</label><input id="a3" autocomplete="family-name"></div></div><label for="a2">E-mail</label><input id="a2" type="email" autocomplete="email"><label for="a4">Phone number</label><input id="a4" type="tel" autocomplete="tel"><label for="a7">Date of birth (18+ only)</label><input id="a7" type="date" max="'+(()=>{const d=new Date();d.setFullYear(d.getFullYear()-18);return d.toISOString().slice(0,10)})()+'" min="1900-01-01">'}
-  <label style="display:flex;gap:8px;font-weight:400"><input id="ok" type="checkbox" style="width:auto">I accept the <a href="#privacy">privacy policy</a>.</label>
-  <div style="margin-top:14px"><button class="btn" id="go">Create account</button> <span id="err" class="bad"></span></div></div></div>`;
-  $('go').onclick=()=>{const v=i=>$(i)?$(i).value.trim():'',E=m=>$('err').textContent=m;
-    if(!/^\S+@\S+\.\S+$/.test(v('a2')))return E('Enter a valid e-mail.');if(!$('ok').checked)return E('Accept the privacy policy.');
-    if(s){if(!v('a1'))return E('Business name is required.');S.merchant=v('a1');S.sellerOk=true;S.tax.contact=S.tax.contact||v('a2');save();location.hash='#app-wallets'}
-    else{if(!v('a1')||!v('a3'))return E('First and last name are required.');if(v('a4').replace(/\D/g,'').length<6)return E('Enter a valid phone number.');
-      const bd=v('a7');if(!bd)return E('Date of birth is required.');const b=new Date(bd+'T00:00:00'),n=new Date();if(isNaN(b))return E('Enter a valid date of birth.');let ag=n.getFullYear()-b.getFullYear();if(n.getMonth()<b.getMonth()||(n.getMonth()===b.getMonth()&&n.getDate()<b.getDate()))ag--;if(ag<18)return E('You must be at least 18 years old to create an account.');
-      S.cust={first:v('a1'),last:v('a3'),email:v('a2'),phone:v('a4'),birth:bd};save();location.hash='#me'}};
 }
 function privacy(){
   root.innerHTML=`<div class="top"><a class="logo" href="#home">KASSA</a></div><div class="sec" style="max-width:700px"><h1>Privacy policy</h1>
@@ -379,6 +401,37 @@ const mailBox=rows=>`<div class="card" style="margin-top:14px"><h3>${t('E-mail d
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-m]');if(!b)return;b.disabled=true;await sendDoc(S.tx.find(x=>x.id===b.dataset.i),b.dataset.m,$('to-'+b.dataset.i).value.trim());route()});
 function settings(p){settingsBase(p);const M=S.mail;p.insertAdjacentHTML('beforeend',`<div class="card" style="margin-top:14px"><h3>E-mail delivery</h3><p class="mute sub">KASSA posts the document (HTML, invoice/receipt number, recipient, language) to your backend endpoint, which holds the Resend (or equivalent) API key, renders the PDF and sends the e-mail. Nothing is sent without it.</p><label for="mu">Endpoint URL (https)</label><input id="mu" value="${esc(M.url)}" placeholder="https://your-backend.example/api/send-document"><label for="mf">Sender address</label><input id="mf" value="${esc(M.from)}"><label style="display:flex;gap:8px;font-weight:400"><input id="ma" type="checkbox" style="width:auto" ${M.auto?'checked':''}>Send documents automatically after each recorded payment</label><div style="margin-top:12px"><button class="btn" id="msv">Save</button> <span id="mok" class="good"></span></div></div>`);
  $('msv').onclick=()=>{const u=$('mu').value.trim();if(u&&!/^https:\/\//.test(u))return $('mok').innerHTML='<span class="bad">https:// required</span>';S.mail={url:u,from:$('mf').value.trim(),auto:$('ma').checked};save();$('mok').textContent='Saved'}}
+
+/*SUPABASE-AUTH*/
+const SB=Object.assign({url:'',key:''},window.KASSA_CONFIG||{});
+Object.assign(FR,{'Date of birth (18+ only)':'Date de naissance (18 ans minimum)','Business e-mail':'E-mail professionnel','Password':'Mot de passe','At least 10 characters.':'10 caractères minimum.','Log in':'Se connecter','Already have an account?':'Vous avez déjà un compte ?','Check your inbox':'Vérifiez votre boîte mail','Click it to activate your account.':'Cliquez dessus pour activer votre compte.','E-mail verified':'Adresse e-mail confirmée','Your address is confirmed. You can now log in.':'Votre adresse est confirmée. Vous pouvez maintenant vous connecter.','Link invalid or expired':'Lien invalide ou expiré','Create a new account or log in to request a new link.':'Créez un nouveau compte ou connectez-vous pour demander un nouveau lien.','Account creation is unavailable: the authentication service is not configured yet.':'La création de compte est indisponible : le service d’authentification n’est pas encore configuré.','First and last name are required.':'Le prénom et le nom sont obligatoires.','Business name is required.':'Le nom de l’entreprise est obligatoire.','Enter a valid e-mail.':'Saisissez un e-mail valide.','Enter a valid phone number.':'Saisissez un numéro de téléphone valide.','Date of birth is required.':'La date de naissance est obligatoire.','You must be at least 18 years old to create an account.':'Vous devez avoir au moins 18 ans pour créer un compte.','Password: at least 10 characters.':'Mot de passe : 10 caractères minimum.','Accept the privacy policy.':'Acceptez la politique de confidentialité.','Network error: the authentication service is unreachable.':'Erreur réseau : le service d’authentification est injoignable.','Please confirm your e-mail address first: open the link we sent you.':'Confirmez d’abord votre adresse e-mail : ouvrez le lien que nous vous avons envoyé.','Wrong e-mail or password.':'E-mail ou mot de passe incorrect.','Too many e-mails sent. Please try again later.':'Trop d’e-mails envoyés. Réessayez plus tard.','Password too weak.':'Mot de passe trop faible.','Invalid e-mail address.':'Adresse e-mail invalide.','Account creation was refused. Check that all fields are valid and that you are at least 18 (customers).':'Création de compte refusée. Vérifiez les champs et que vous avez au moins 18 ans (clients).','Something went wrong. Please try again.':'Une erreur est survenue. Réessayez.','Log in to your account':'Connectez-vous à votre compte'});
+const adult=bd=>{const b=new Date(bd+'T00:00:00'),n=new Date();if(isNaN(b))return false;let a=n.getFullYear()-b.getFullYear();if(n.getMonth()<b.getMonth()||(n.getMonth()===b.getMonth()&&n.getDate()<b.getDate()))a--;return a>=18};
+const sbCall=async(p,b)=>{const r=await fetch(SB.url+p,{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify(b)});let j={};try{j=await r.json()}catch{}return{ok:r.ok,s:r.status,j}};
+const SBERR={email_not_confirmed:'Please confirm your e-mail address first: open the link we sent you.',invalid_credentials:'Wrong e-mail or password.',over_email_send_rate_limit:'Too many e-mails sent. Please try again later.',weak_password:'Password too weak.',email_address_invalid:'Invalid e-mail address.',unexpected_failure:'Account creation was refused. Check that all fields are valid and that you are at least 18 (customers).'};
+const sbErr=r=>t(SBERR[r.j.error_code]||'Something went wrong. Please try again.');
+const shell=h=>root.innerHTML=`<div class="top"><a class="logo" href="#home">KASSA</a></div><div class="pay"><div class="card">${h}</div></div>`;
+function signup(role){const s=role==='seller',cfg=!!(SB.url&&SB.key),mx=(()=>{const d=new Date();d.setFullYear(d.getFullYear()-18);return d.toISOString().slice(0,10)})();
+ shell(`<h2>${s?'Create your seller account':'Create your customer account'}</h2>${cfg?'':'<div class="note">Account creation is unavailable: the authentication service is not configured yet.</div>'}
+ ${s?'<label for="a5">Business name</label><input id="a5" autocomplete="organization">':''}<div class="row"><div><label for="a1">First name</label><input id="a1" autocomplete="given-name"></div><div><label for="a3">Last name</label><input id="a3" autocomplete="family-name"></div></div>
+ <label for="a2">${s?'Business e-mail':'E-mail'}</label><input id="a2" type="email" autocomplete="email"><label for="a4">Phone number</label><input id="a4" type="tel" autocomplete="tel">
+ ${s?'':`<label for="a7">Date of birth (18+ only)</label><input id="a7" type="date" max="${mx}">`}
+ <label for="a8">Password</label><input id="a8" type="password" autocomplete="new-password"><div class="mute sub">At least 10 characters.</div>
+ <label style="display:flex;gap:8px;font-weight:400"><input id="ok" type="checkbox" style="width:auto">I accept the <a href="#privacy">privacy policy</a>.</label>
+ <div style="margin-top:14px"><button class="btn" id="go" ${cfg?'':'disabled'}>Create account</button> <span id="err" class="bad"></span></div><p class="mute sub">Already have an account? <a href="#login">Log in</a></p>`);
+ $('go').onclick=async()=>{const v=i=>$(i)?$(i).value.trim():'',E=m=>$('err').textContent=t(m),em=v('a2').toLowerCase(),b=$('go');
+  if(!v('a1')||!v('a3'))return E('First and last name are required.');if(s&&!v('a5'))return E('Business name is required.');if(!/^\S+@\S+\.\S+$/.test(em))return E('Enter a valid e-mail.');if(v('a4').replace(/\D/g,'').length<8)return E('Enter a valid phone number.');
+  if(!s){if(!v('a7'))return E('Date of birth is required.');if(!adult(v('a7')))return E('You must be at least 18 years old to create an account.')}
+  if($('a8').value.length<10)return E('Password: at least 10 characters.');if(!$('ok').checked)return E('Accept the privacy policy.');
+  b.disabled=true;E('');try{const r=await sbCall('/auth/v1/signup?redirect_to='+encodeURIComponent(location.origin+location.pathname),{email:em,password:$('a8').value,data:{role,first:v('a1'),last:v('a3'),phone:v('a4'),birth:s?null:v('a7'),business:s?v('a5'):null,lang:lang()}});
+   if(!r.ok){b.disabled=false;return $('err').textContent=sbErr(r)}
+   shell(`<h2>Check your inbox</h2><p>${esc(em)}</p><p class="mute">We sent a confirmation link. Click it to activate your account.</p><a class="btn ghost" href="#login">Log in</a>`)}catch(e){b.disabled=false;E('Network error: the authentication service is unreachable.')}}}
+function loginPage(){const cfg=!!(SB.url&&SB.key);shell(`<h2>Log in to your account</h2>${cfg?'':'<div class="note">Account creation is unavailable: the authentication service is not configured yet.</div>'}<label for="l1">E-mail</label><input id="l1" type="email" autocomplete="email"><label for="l2">Password</label><input id="l2" type="password" autocomplete="current-password"><div style="margin-top:14px"><button class="btn" id="go" ${cfg?'':'disabled'}>Log in</button> <span id="err" class="bad"></span></div>`);
+ $('go').onclick=async()=>{const b=$('go');b.disabled=true;$('err').textContent='';try{const r=await sbCall('/auth/v1/token?grant_type=password',{email:$('l1').value.trim().toLowerCase(),password:$('l2').value});
+  if(!r.ok||!r.j.user||!r.j.user.email_confirmed_at){b.disabled=false;return $('err').textContent=r.ok?t(SBERR.email_not_confirmed):sbErr(r)}
+  const u=r.j.user,m=u.user_metadata||{};if(m.role==='seller'){S.merchant=m.business;S.sellerOk=true;S.tax.contact=S.tax.contact||u.email;S.slang=m.lang||'en';save();location.hash='#app-dashboard'}
+  else{S.cust={first:m.first,last:m.last,email:u.email,phone:m.phone,birth:m.birth,lang:m.lang||'en'};save();location.hash='#me'}}catch(e){b.disabled=false;$('err').textContent=t('Network error: the authentication service is unreachable.')}}}
+const verifiedPage=ok=>shell(ok?`<h2>E-mail verified</h2><p class="mute">Your address is confirmed. You can now log in.</p><a class="btn" href="#login">Log in</a>`:`<h2>Link invalid or expired</h2><p class="mute">Create a new account or log in to request a new link.</p><a class="btn ghost" href="#login">Log in</a>`);
+{const hp=new URLSearchParams(location.hash.slice(1));if(hp.get('access_token')&&hp.get('type')==='signup')history.replaceState(null,'','#verified');else if(hp.get('error_code'))history.replaceState(null,'','#verified-error')}
 
 route();
 </script>
