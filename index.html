@@ -145,6 +145,7 @@ main.pane .row>div[style*="text-align:right"] .btn{width:100%}
 .crow::-webkit-scrollbar{display:none}
 .coins.crow .card{flex:0 0 calc((100% - 48px)/5);min-width:150px}
 .coins.crow .card:last-child:nth-child(odd){grid-column:auto}
+.coins.crow.all{padding:16px 0 0}.coins.crow.all .card{flex:1 1 0;min-width:125px;padding:16px}
 .nx2{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--navy);font-size:20px;font-weight:700;cursor:pointer;display:grid;place-items:center;padding:0;line-height:1;box-shadow:0 2px 8px rgba(15,27,61,.15);z-index:2}
 .nx2:hover{background:var(--navy);color:#fff}
 body.hasbar{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
@@ -173,7 +174,7 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 const money=(n,c)=>new Intl.NumberFormat(lang()==='fr'?'fr-FR':'en',{style:'currency',currency:c||S.cur}).format(n);
 const lg=(k,z=18)=>`<svg class="lg" width="${z}" height="${z}" role="img" aria-label="${k}"><use href="#i-${k}"/></svg>`,dot=c=>lg(c.k,36).replace('class="lg"','class="lg" style="display:block;margin-bottom:10px"');
 const root=$('root');
-const coinRow=(net)=>`<div class="crw"><div class="coins crow">${COINS.map(c=>`<a class="card" href="#coin-${c.k.toLowerCase()}" style="text-decoration:none">${dot(c)}<b>${c.n}</b><div class="mute">${c.k}${net?' · '+c.net:''}</div><div style="font-size:15px;font-weight:600;margin-top:6px"><span data-px="${c.k}">…</span> <span data-pc="${c.k}" style="font-size:12px"></span></div></a>`).join('')}</div><button class="nx2" type="button" aria-label="Tron">›</button></div>`;
+const coinRow=(net,all)=>`<div class="crw"><div class="coins crow${all?' all':''}">${COINS.map(c=>`<a class="card" href="#coin-${c.k.toLowerCase()}" style="text-decoration:none">${dot(c)}<b>${c.n}</b><div class="mute">${c.k}${net?' · '+c.net:''}</div><div style="font-size:15px;font-weight:600;margin-top:6px"><span data-px="${c.k}">…</span> <span data-pc="${c.k}" style="font-size:12px"></span></div></a>`).join('')}</div>${all?'':'<button class="nx2" type="button" aria-label="Tron">›</button>'}</div>`;
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.nx2');if(!b)return;const r=b.parentNode.querySelector('.crow'),end=r.scrollLeft+r.clientWidth>=r.scrollWidth-4;r.scrollTo({left:end?0:r.scrollWidth,behavior:'smooth'})});
 document.addEventListener('scroll',e=>{const r=e.target;if(!r.classList||!r.classList.contains('crow'))return;const b=r.parentNode.querySelector('.nx2'),end=r.scrollLeft+r.clientWidth>=r.scrollWidth-4;b.textContent=end?'‹':'›';b.setAttribute('aria-label',end?'Bitcoin':'Tron')},true);
 const loggedIn=()=>!!(S.sellerOk||S.merchant||(S.cust&&!S.cust.guest));
@@ -222,7 +223,7 @@ function privacy(){
   root.innerHTML=`<div class="top"><a class="logo" href="#home">KASSA</a></div><div class="sec" style="max-width:700px"><h1>Privacy policy</h1>
   <p class="mute">Data collected: details you type (name, e-mail, optional phone, billing address). They are shared with a merchant only after payment validation and with your consent. Purpose: receipt, invoice, customer relationship. You can access, export, correct or delete your account data in your settings; accounting records must be kept by the merchant for the legal retention period. No data is taken from other sources.</p></div>`;
 }
-function markets(p){p.innerHTML=`<h1>Crypto Markets</h1>${coinRow(false)}`;pxPaint()}
+function markets(p){p.innerHTML=`<h1>Crypto Markets</h1>${coinRow(false,true)}`;pxPaint()}
 function app(tab,role){
   const T=ROLES[role],pre=role==='seller'?'app':'me',[a,...r]=tab.split('-'),sub=r.join('-');
   if(role==='customer'&&(!S.cust||S.cust.guest))return location.hash='#signup-customer';
@@ -307,7 +308,7 @@ function links(p){
     const avail=COINS.filter(c=>S.wallets[c.k]);
     $('form').innerHTML=avail.length?`<div class="card" style="margin-top:14px"><label for="pp">Product (optional)</label><select id="pp"><option value="">Custom</option>${S.products.map(q=>`<option value="${q.id}">${esc(q.name)}</option>`).join('')}</select><label for="n">Product or service</label><input id="n" maxlength="80">
     <label for="d">Description</label><textarea id="d" rows="2" maxlength="300"></textarea>
-    <div class="row"><div><label for="a">Amount</label><input id="a" type="number" min="0" step="0.01"></div><div><label for="cu">Currency</label><select id="cu"><option>EUR</option><option>USD</option></select></div><div><label for="r">Order reference (optional)</label><input id="r" maxlength="40"></div><div><label for="vt">VAT %</label><select id="vt" ${S.tax.status==='vat'?'':'disabled'}>${vatOpts()}</select></div></div>
+    <div class="row" style="align-items:flex-end"><div><label for="a">Amount</label><input id="a" type="number" min="0" step="0.01"></div><div><label for="cu">Currency</label><select id="cu"><option>EUR</option><option>USD</option></select></div><div><label for="r">Order reference (optional)</label><input id="r" maxlength="40"></div><div><label for="vt">VAT %</label><select id="vt" ${S.tax.status==='vat'?'':'disabled'}>${vatOpts()}</select></div></div>
     <label>Accepted coins</label><div class="row" style="gap:6px">${avail.map(c=>`<label style="display:inline-flex;gap:6px;align-items:center;margin:0;flex:none"><input type="checkbox" style="width:auto" value="${c.k}" checked>${lg(c.k,16)}${c.k}</label>`).join('')}</div>
     <div style="margin-top:16px"><button class="btn" id="go">Generate link</button> <span id="err" class="bad"></span></div></div>`:'<div class="note">Add at least one wallet address first in <a href="#app-wallets">Wallets</a>.</div>';
     if(!avail.length)return;$('pp').onchange=()=>{const x=S.products.find(q=>q.id===$('pp').value);if(x){$('n').value=x.name;$('d').value=x.desc||'';$('a').value=(x.ht*(1+x.vat/100)).toFixed(2);$('vt').value=x.vat}};
@@ -387,7 +388,7 @@ function coinPage(k){
   <div style="display:flex;gap:12px;align-items:center;margin:14px 0">${dot(c).replace('margin-bottom:10px','')}<h1>${c.n} <span class="mute" style="font-size:18px">${c.k}</span></h1></div>
   <div class="card"><div style="font-size:34px;font-weight:700;letter-spacing:-.02em"><span id="px">…</span> <span id="pu" class="mute" style="font-size:20px"></span></div><div id="chg" style="font-weight:600"></div><div id="sts" class="stats"></div>
   <div class="coinbtns">${[['1H','1h'],['24H',1],['7D',7],['1M',30],['1Y',365]].map(q=>`<button data-d="${q[1]}" class="${q[1]===cdays?'on':''}">${q[0]}</button>`).join('')}</div>
-  <div id="ch"></div><div id="st" class="mute" style="font-size:12px;margin-top:8px">Loading…</div></div></div>`;
+  <div id="ch"></div><div id="st" class="mute" style="font-size:12px;margin-top:8px"></div></div></div>`;
   const fail=m=>{if(location.hash!==here)return;$('st').textContent=m||'Market data is temporarily unavailable. Please try again in a moment.'};
   const api=async p=>{const r=await fetch('https://api.coingecko.com/api/v3'+p);if(!r.ok)throw new Error('http');return r.json()};
   const cc=async p=>{const r=await fetch('https://min-api.cryptocompare.com/data'+p,{signal:AbortSignal.timeout(10000)});if(!r.ok)throw new Error('http');const j=await r.json();if(j.Response==='Error')throw new Error('cc');return j};
@@ -404,7 +405,7 @@ function coinPage(k){
     if(!PX[c.k]){$('px').textContent=money(e.current_price,A);$('pu').textContent=money(u.current_price,B)}const ch=e.price_change_percentage_24h;if(!PX[c.k])$('chg').innerHTML=typeof ch==='number'?`<span class="${ch>=0?'up':'down'}">${ch>=0?'+':''}${ch.toFixed(2)}% (24h)</span>`:'';
     const b=(l,a,z)=>`<div class="card stat"><span class="mute sub">${l}</span><b style="font-size:16px">${a}</b><span class="mute sub">${z}</span></div>`,M=(n,v)=>money(n,v);
     $('sts').innerHTML=b('24h high',M(e.high_24h,A),M(u.high_24h,B))+b('24h low',M(e.low_24h,A),M(u.low_24h,B))+b('24h volume',M(e.total_volume,A),M(u.total_volume,B));
-    $('st').textContent='Data time '+new Date(e.last_updated).toLocaleString()+' · fetched '+new Date().toLocaleTimeString()+' · refresh every minute'}catch(x){fail()}};
+    $('st').textContent=''}catch(x){fail()}};
   const build=()=>{$('ch').innerHTML=`<svg id="sv" viewBox="0 0 640 240" style="width:100%;touch-action:none;cursor:crosshair;display:block"><path id="ar" opacity=".08"/><path id="ln" fill="none" stroke-width="2" stroke-linejoin="round"/><g id="hv" style="display:none"><line id="vl" y1="0" y2="240" stroke="#999"/><circle id="dt" r="4" fill="#0f1b3d"/></g></svg><div id="tip" style="font-size:13px;min-height:20px;font-weight:600"></div><div id="rg" class="mute sub" style="display:flex;justify-content:space-between"></div>`;
     const s=$('sv'),fx=e=>{const r=s.getBoundingClientRect();return(e.clientX-r.left)/r.width};let dr=null;
     s.onwheel=e=>{e.preventDefault();const f=fx(e),[a,z]=cview,n=z-a,nn=Math.min(cpts.length-1,Math.max(8,Math.round(n*(e.deltaY<0?.8:1.25))));let na=Math.round(a+n*f-nn*f);na=Math.max(0,Math.min(cpts.length-1-nn,na));cview=[na,na+nn];render()};
@@ -557,7 +558,7 @@ const pxVal=k=>{const p=PX[k];if(!p)return null;return dc()==='EUR'&&FX?{v:p.usd
 const posTx=()=>S.role==='customer'?myTx():S.tx;
 const holdNow=l=>{let v=0;for(const x of l){const p=PX[x.coin];if(!p||!FX)return null;v+=x.amt*p.usd*FX}return v};
 function vhPush(){const a=[['vh',S.tx]];if(S.cust&&!S.cust.guest)a.push(['vhc',myTx()]);let w=0;for(const[k,l]of a){if(!l.length)continue;const v=holdNow(l);if(v==null)continue;(S[k]=S[k]||[]).push([Date.now(),r2(v)]);if(S[k].length>1440)S[k]=S[k].slice(-1440);w=1}if(w)save()}
-function positions(p){p.innerHTML='<h1>Positions</h1><div id="pos"></div><p class="mute sub" id="pxt" style="margin-top:12px"></p>';pxPaint()}
+function positions(p){p.innerHTML='<h1>Positions</h1><div id="pos"></div>';pxPaint()}
 function posPaint(h){const l=posTx(),cu=S.role==='customer',D=dc(),Z=D==='EUR'?1:1/(FX||1),M=n=>money(n*Z,D);
  if(!l.length){h.innerHTML=`<div class="card" style="margin-top:14px"><p class="mute">No positions yet. Crypto ${cu?'you paid':'you received'} will appear here with its live value.</p></div>`;return}
  const now=holdNow(l);if(now==null){h.innerHTML='<div class="card" style="margin-top:14px"><p class="mute">Waiting for live prices…</p></div>';return}
@@ -569,7 +570,7 @@ function posPaint(h){const l=posTx(),cu=S.role==='customer',D=dc(),Z=D==='EUR'?1
 function coinLive(){const k=(location.hash.match(/^#coin-(\w+)/)||[])[1],p=k&&PX[k.toUpperCase()];if(!p||!$('px'))return;const E=dc()==='EUR'&&FX;$('px').textContent=E?money(p.usd*FX,'EUR'):money(p.usd,'USD');$('pu').textContent=FX?(E?money(p.usd,'USD'):money(p.usd*FX,'EUR')):'';const ch=p.ch;$('chg').innerHTML=typeof ch==='number'?`<span class="${ch>=0?'up':'down'}">${ch>=0?'+':''}${ch.toFixed(2)}% (24h)</span>`:''}
 function pxPaint(){coinLive();document.querySelectorAll('[data-px]').forEach(e=>{const x=pxVal(e.dataset.px);e.textContent=x?money(x.v,x.c):'…'});
  document.querySelectorAll('[data-pc]').forEach(e=>{const p=PX[e.dataset.pc];if(p&&typeof p.ch==='number'){e.textContent=(p.ch>=0?'+':'')+p.ch.toFixed(2)+'%';e.className=p.ch>=0?'up':'down'}});
- const h=$('pos');if(h)posPaint(h);const u=$('pxt');if(u&&PXT){const o=COINS.filter(c=>PX[c.k]&&PX[c.k].src!=='DexScreener').map(c=>c.k+': '+PX[c.k].src);u.textContent=t('Updated')+' '+new Date(PXT).toLocaleTimeString()+' · CryptoCompare / CoinGecko / DexScreener'}}
+ const h=$('pos');if(h)posPaint(h);}
 async function pxPoll(){const got={},J=async u=>{const r=await fetch(u,{signal:AbortSignal.timeout(10000)});if(!r.ok)throw 0;return r.json()},ks=COINS.map(c=>c.k);
  try{const j=await J(`https://min-api.cryptocompare.com/data/pricemultifull?fsyms=${ks.join(',')}&tsyms=USD,EUR`);
   ks.forEach(k=>{const x=j.RAW&&j.RAW[k]&&j.RAW[k].USD,e=j.RAW&&j.RAW[k]&&j.RAW[k].EUR;if(x&&x.PRICE>0){got[k]={usd:x.PRICE,ch:x.CHANGEPCT24HOUR,src:'CryptoCompare'};if(e&&e.PRICE>0&&!got._fx)got._fx=e.PRICE/x.PRICE}})}catch(e){}
