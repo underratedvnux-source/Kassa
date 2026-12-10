@@ -2711,7 +2711,7 @@ Object.assign(FR,{
 'Total value':'Valeur totale'});
 const PT=[[/^Hello (.+)$/,'Bonjour $1'],[/^VAT \((.+)%\)$/,'TVA ($1 %)'],[/^VAT: (.*)$/,'TVA : $1'],[/^(.*)· VAT (.*)$/,'$1· TVA $2'],[/^(.+) \+ (.+)% VAT$/,'$1 + $2 % TVA'],[/^Send only (\w+) on the (.+) network\. Funds sent on another network or to a wrong amount may be lost\.$/,'Envoyez uniquement du $1 sur le réseau $2. Les fonds envoyés sur un autre réseau ou avec un mauvais montant peuvent être perdus.'],[/^This does not look like a valid (.+) address\.$/,'Cette adresse ne ressemble pas à une adresse $1 valide.'],[/^(\d+) payments$/,'$1 paiements'],[/^History \((\d+)\)$/,'Historique ($1)'],[/^Minimum order: (.*)$/,'Commande minimum : $1'],[/^Low (.*)$/,'Bas $1'],[/^High (.*)$/,'Haut $1'],[/^Data time (.*) · fetched (.*) · refresh every 30 s$/,'Heure des données $1 · récupéré $2 · actualisation toutes les 30 s'],[/^(Paid|Received) \(value at payment\): (.*)$/,(m,a,b)=>(a==='Paid'?'Payé':'Reçu')+' (valeur au paiement) : '+b],[/^Details shared by the customer with consent\. Total spent: (.*)$/,'Informations partagées par le client avec son consentement. Total dépensé : $1'],[/^(.+) on (.+) \(≈ (.+) at payment\)$/,'$1 sur $2 (≈ $3 au moment du paiement)']];
 const pt=k=>{for(const[r,v]of PT)if(r.test(k))return k.replace(r,v);return''};
-Object.assign(FR,{'No wallet connected yet. Create or import your KASSA wallet to see your positions here.':'Aucun wallet connecté pour le moment. Créez ou importez votre wallet KASSA pour voir vos positions ici.','Open my wallet':'Ouvrir mon wallet','Loading your wallet balances…':'Chargement des soldes de votre wallet…','Wallet balances are unavailable right now. Retrying automatically.':'Les soldes du wallet sont momentanément indisponibles. Nouvelle tentative automatique.','Your wallet holds no positions.':'Votre portefeuille ne contient aucune position.','Some balances could not be refreshed.':'Certains soldes n’ont pas pu être actualisés.','Monero balances are private by design and cannot be read from public data.':'Les soldes Monero sont privés par conception et ne peuvent pas être lus à partir de données publiques.'});
+Object.assign(FR,{'Private balance':'Solde privé','Unavailable':'Indisponible','No wallet connected yet. Create or import your KASSA wallet to see your positions here.':'Aucun wallet connecté pour le moment. Créez ou importez votre wallet KASSA pour voir vos positions ici.','Open my wallet':'Ouvrir mon wallet','Loading your wallet balances…':'Chargement des soldes de votre wallet…','Wallet balances are unavailable right now. Retrying automatically.':'Les soldes du wallet sont momentanément indisponibles. Nouvelle tentative automatique.','Your wallet holds no positions.':'Votre portefeuille ne contient aucune position.','Some balances could not be refreshed.':'Certains soldes n’ont pas pu être actualisés.','Monero balances are private by design and cannot be read from public data.':'Les soldes Monero sont privés par conception et ne peuvent pas être lus à partir de données publiques.'});
 
 Object.assign(FR,{'Live prices':'Cours en direct','Updated':'Mis à jour','Value of your crypto':'Valeur de vos cryptos','Received (at payment)':'Reçu (à la date du paiement)','Record a payment to follow how its value evolves.':'Enregistrez un paiement pour suivre l’évolution de sa valeur.',});
 const DX=[['ethereum',{BTC:'0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599',ETH:'0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2'}],['solana',{SOL:'So11111111111111111111111111111111111111112'}],['hyperevm',{HYPE:'0x5555555555555555555555555555555555555555'}]];
@@ -2723,26 +2723,26 @@ function barInit(){let B=$('pbar');if(!B){B=document.createElement('div');B.id='
 function menuInit(){const A=$('ap'),b=$('mb');if(!A||!b)return;const sh=o=>{A.classList.toggle('open',o);b.setAttribute('aria-expanded',o)};b.onclick=()=>sh(!A.classList.contains('open'));A.querySelector('.scrim').onclick=()=>sh(false);A.querySelectorAll('nav.side a').forEach(a=>a.addEventListener('click',()=>sh(false)))}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){const A=$('ap');if(A)A.classList.remove('open')}});
 const pxVal=k=>{const p=PX[k];if(!p)return null;return dc()==='EUR'&&FX?{v:p.usd*FX,c:'EUR'}:{v:p.usd,c:'USD'}};
-const POSK=['BTC','ETH','HYPE','SOL','LBTC','TRX'],POSN={LBTC:'Liquid Bitcoin'};
+const POSK=['BTC','ETH','SOL','LBTC','XMR','TRX'],POSN={LBTC:'Liquid Bitcoin'};
 let POSB=null,POSE=false,POSX=0;
 const posRole=()=>S.role==='customer'?'customer':'seller',posWallet=()=>{const w=kwLoad(posRole());return w&&w.a?w:null};
-async function posLoad(){const w=posWallet();if(!w){POSB=null;POSE=false;POSX=0;return}const a=w.a,ks=POSK.filter(k=>a[k]);
+async function posLoad(){const w=posWallet();if(!w){POSB=null;POSE=false;POSX=0;return}const a=w.a,ks=POSK.filter(k=>a[k]&&kwBal[k]&&k!=='XMR');
  const r=await Promise.allSettled(ks.map(k=>kwBal[k](a[k]))),n={...(POSB||{})};let ok=0,bad=0;
  r.forEach((x,i)=>{if(x.status==='fulfilled'&&typeof x.value==='number'&&isFinite(x.value)&&x.value>=0){n[ks[i]]=x.value;ok++}else bad++});
  POSB=n;POSX=bad;POSE=!ok&&bad>0}
 function positions(p){POSB=null;POSE=false;POSX=0;p.innerHTML='<h1>Positions</h1><div id="pos"></div>';const h=$('pos');posPaint(h);
  const run=async()=>{await posLoad();if(document.body.contains(h))posPaint(h)};run();
  const iv=setInterval(()=>{if(!document.body.contains(h))return clearInterval(iv);run()},30000);pxPaint()}
-function posPaint(h){const fr=lang()==='fr',loc=fr?'fr-FR':'en',usd=n=>money(n,'USD'),C=m=>`<div class="card" style="margin-top:14px">${m}</div>`;
+function posPaint(h){const fr=lang()==='fr',loc=fr?'fr-FR':'en',D=dc(),C=m=>`<div class="card" style="margin-top:14px">${m}</div>`;
  if(!posWallet()){h.innerHTML=C(`<p class="mute">No wallet connected yet. Create or import your KASSA wallet to see your positions here.</p><a class="btn sm" href="#${S.role==='customer'?'me-wallet':'app-wallets'}">Open my wallet</a>`);return}
  if(POSB===null){h.innerHTML=C('<p class="mute">Loading your wallet balances…</p>');return}
  if(POSE){h.innerHTML=C('<p class="mute">Wallet balances are unavailable right now. Retrying automatically.</p>');return}
- const rows=POSK.filter(k=>POSB[k]>0);
- if(!rows.length){h.innerHTML=C('<p class="mute">Your wallet holds no positions.</p>')+(POSX?`<p class="mute sub" style="margin-top:10px">Some balances could not be refreshed.</p>`:'');return}
- const pr=k=>{const q=PX[k==='LBTC'?'BTC':k];return q&&q.usd>0?q.usd:null};
- let tot=0,wait=0;rows.forEach(k=>{const u=pr(k);if(u==null)wait=1;else tot+=POSB[k]*u});
- h.innerHTML=`<div class="card" style="margin-top:14px"><span class="mute">Total value</span><div class="hv"><b>${wait?'…':usd(tot)}</b></div></div>
- <div class="card" style="margin-top:14px">${rows.map(k=>{const c=COINS.find(x=>x.k===k),u=pr(k),q=POSB[k];return `<div class="pos"><div class="pl">${lg(k,34)}<div><b>${esc(c?c.n:POSN[k]||k)}</b><div class="mute sub">${q.toLocaleString(loc,{maximumFractionDigits:8})} ${k}${u!=null?' · '+usd(u):''}</div></div></div><div class="pr"><b>${u!=null?usd(q*u):'…'}</b></div></div>`}).join('')}</div>
+ const Z=D==='EUR'?FX:1,pr=k=>{const q=PX[k==='LBTC'?'BTC':k];return q&&q.usd>0&&Z?q.usd*Z:null};
+ let tot=0,wait=0;POSK.forEach(k=>{if(POSB[k]==null)return;const u=pr(k);if(u==null)wait=1;else tot+=POSB[k]*u});
+ h.innerHTML=`<div class="card" style="margin-top:14px"><span class="mute">Total value</span><div class="hv"><b>${wait?'…':money(tot,D)}</b></div></div>
+ <div class="card" style="margin-top:14px">${POSK.map(k=>{const c=COINS.find(x=>x.k===k),u=pr(k),q=POSB[k],nm=esc(c?c.n:POSN[k]||k);
+  if(q==null)return `<div class="pos"><div class="pl">${lg(k,34)}<div><b>${nm}</b><div class="mute sub">${k==='XMR'?'Private balance':'Unavailable'}</div></div></div><div class="pr"><b>—</b></div></div>`;
+  return `<div class="pos"><div class="pl">${lg(k,34)}<div><b>${nm}</b><div class="mute sub">${q.toLocaleString(loc,{maximumFractionDigits:8})} ${k}${u!=null?' · '+money(u,D):''}</div></div></div><div class="pr"><b>${u!=null?money(q*u,D):'…'}</b></div></div>`}).join('')}</div>
  <p class="mute sub" style="margin-top:12px">Monero balances are private by design and cannot be read from public data.</p>${POSX?'<p class="mute sub">Some balances could not be refreshed.</p>':''}`}
 function coinLive(){const k=(location.hash.match(/^#coin-(\w+)/)||[])[1],p=k&&PX[k.toUpperCase()];if(!p||!$('px'))return;const E=dc()==='EUR'&&FX;$('px').textContent=E?money(p.usd*FX,'EUR'):money(p.usd,'USD');$('pu').textContent=FX?(E?money(p.usd,'USD'):money(p.usd*FX,'EUR')):'';const ch=p.ch;$('chg').innerHTML=typeof ch==='number'?`<span class="${ch>=0?'up':'down'}">${ch>=0?'+':''}${ch.toFixed(2)}% (24h)</span>`:''}
 function pxPaint(){coinLive();document.querySelectorAll('[data-px]').forEach(e=>{const x=pxVal(e.dataset.px);e.textContent=x?money(x.v,x.c):'…'});
