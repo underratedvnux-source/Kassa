@@ -2312,10 +2312,24 @@ const COINS=[
 ];
 const S0=()=>({merchant:'',cur:'EUR',wallets:{},links:[],invoices:[],tax:{status:'vat',siret:'',vatno:'',addr:'',contact:'',legal:'',mention:'',rates:[20,10,5.5,0]},products:[],tx:[],pending:[],seq:{tx:0,inv:0,rcp:0},cust:null,sellerOk:false,disc:[],notif:[],mail:{url:"",from:"",auto:false}});let S=S0();
 try{const r=localStorage.getItem('kassa');if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
-const save=()=>{try{localStorage.setItem('kassa',JSON.stringify(S))}catch(e){}};
+const save=()=>{S._ts=Date.now();try{localStorage.setItem('kassa',JSON.stringify(S))}catch(e){}try{syncPush()}catch(e){}};
+/* Sync Supabase : la base est la source de vérité, localStorage n'est qu'un cache */
+let _sy=null;window.SYNC={st:'idle'};
+const syRest=async(m,path,body,extra)=>{const tok=await sbTok();if(!tok)return null;const r=await fetch(SB.url+'/rest/v1/'+path,{method:m,headers:Object.assign({apikey:SB.key,Authorization:'Bearer '+tok,'Content-Type':'application/json'},extra||{}),body:body?JSON.stringify(body):undefined});if(!r.ok)throw new Error('http '+r.status);return r.status===204?[]:r.json().catch(()=>[])};
+const syUid=async()=>{const tok=await sbTok();if(!tok)return null;try{return JSON.parse(atob(tok.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).sub}catch(e){return null}};
+function syncPush(){clearTimeout(_sy);_sy=setTimeout(async()=>{try{const u=await syUid();if(!u)return;SYNC.st='saving';
+ const data=JSON.parse(JSON.stringify(S));delete data.cust;
+ await syRest('POST','merchant_data?on_conflict=user_id',{user_id:u,data,updated_at:new Date().toISOString()},{Prefer:'resolution=merge-duplicates'});
+ const w=S.wallets||{};
+ const rows=(S.links||[]).map(l=>({id:l.id,merchant_id:u,active:!!l.active,expires_at:l.exp?new Date(l.exp).toISOString():null,payload:{name:l.name,desc:l.desc,amount:l.amount,cur:l.cur,ref:l.ref,coins:l.coins,vat:l.vat,mn:S.merchant||'',w:Object.fromEntries((l.coins||[]).map(k=>[k,w[k]||'']))}}));
+ if(rows.length)await syRest('POST','public_links?on_conflict=id',rows,{Prefer:'resolution=merge-duplicates'});
+ SYNC.st='ok'}catch(e){SYNC.st='error';console.warn('KASSA sync',e)}},800)}
+async function syncPull(){try{const u=await syUid();if(!u)return;const r=await syRest('GET','merchant_data?user_id=eq.'+u+'&select=data,updated_at');
+ if(r&&r[0]&&r[0].data){const d=r[0].data,loc=S._ts||0,rem=d._ts||0;if(rem>loc){const c=S.cust;S=Object.assign(S0(),d);if(c)S.cust=c;try{localStorage.setItem('kassa',JSON.stringify(S))}catch(e){}if(typeof route==='function')route()}else if(loc>rem)syncPush()}else syncPush()}catch(e){console.warn('KASSA pull',e)}}
+window.addEventListener('load',()=>setTimeout(syncPull,600));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
-const uid=()=>Math.random().toString(36).slice(2,9);
+const uid=()=>{const a=new Uint8Array(9);crypto.getRandomValues(a);return Array.from(a,x=>(x%36).toString(36)).join('')};
 const money=(n,c)=>new Intl.NumberFormat(lang()==='fr'?'fr-FR':'en',{style:'currency',currency:c||S.cur}).format(n);
 const lg=(k,z=18)=>`<svg class="lg" width="${z}" height="${z}" role="img" aria-label="${k}"><use href="#i-${k}"/></svg>`,dot=c=>lg(c.k,36).replace('class="lg"','class="lg" style="display:block;margin-bottom:10px"');
 const root=$('root');
@@ -2618,16 +2632,19 @@ function settingsBase(p){
   p.querySelectorAll('button[data-d]').forEach(b=>b.onclick=()=>{S.products=S.products.filter(q=>q.id!==b.dataset.d);save();settings(p)});
 }
 
+window.RL=window.RL||{};
+async function payRemote(id){try{const r=await fetch(SB.url+'/rest/v1/public_links?id=eq.'+encodeURIComponent(id)+'&select=id,active,expires_at,payload',{headers:{apikey:SB.key}});const j=await r.json();const x=j&&j[0];if(!x)return null;return Object.assign({id:x.id,active:x.active&&(!x.expires_at||new Date(x.expires_at)>new Date()),remote:1},x.payload||{})}catch(e){return null}}
 function pay(id){
-  const l=S.links.find(x=>x.id===id);
+  const l=S.links.find(x=>x.id===id)||RL[id];
+  if(!l&&SB.url&&!RL['_t'+id]){RL['_t'+id]=1;root.innerHTML='<div class="pay"><div class="card"><div class="mute">Loading…</div></div></div>';payRemote(id).then(x=>{if(x)RL[id]=x;pay(id)});return}
   if(!l||!l.active){root.innerHTML='<div class="pay"><div class="card"><h2>Link unavailable</h2><p class="mute">This payment link does not exist in this browser or has been disabled.</p></div></div>';return}
   if(!payCoin||!l.coins.includes(payCoin))payCoin=l.coins[0];const pd=window.pd||(window.pd={f:(S.cust&&!S.cust.guest?S.cust:{}).first||'',l:S.cust?.last||'',e:(S.cust&&!S.cust.guest?S.cust:{}).email||'',p:(S.cust&&!S.cust.guest?S.cust:{}).phone||'',a:''});
   const c=COINS.find(x=>x.k===payCoin),K=calc(l,pd);
-  root.innerHTML=`<div class="pay"><div class="card"><div class="mute">${esc(S.merchant||'Merchant')}</div><h2 style="margin:4px 0">${esc(l.name)}</h2>
+  root.innerHTML=`<div class="pay"><div class="card"><div class="mute">${esc(l.mn||S.merchant||'Merchant')}</div><h2 style="margin:4px 0">${esc(l.name)}</h2>
   <p class="mute">${esc(l.desc)}</p><div style="font-size:30px;font-weight:700;letter-spacing:-.02em">${l.amount?money(l.amount,l.cur):'Amount of your choice'}</div>
   ${codesBox(l,K)}<label>Pay with</label><div class="coinbtns">${l.coins.map(k=>`<button class="${k===payCoin?'on':''}" data-k="${k}">${lg(k,16)}${k}</button>`).join('')}</div>
   <div class="mute" style="font-size:13px">Network: <b>${c.net}</b></div>
-  <label>Send to this address</label><code class="addr">${esc(S.wallets[c.k]||'')}</code>
+  <label>Send to this address</label><code class="addr">${esc((l.w||S.wallets)[c.k]||'')}</code>
   <div class="note">Send only ${c.k} on the ${c.net} network. Funds sent on another network or to a wrong amount may be lost.</div>
   <hr style="border:0;border-top:1px solid var(--line);margin:16px 0"><h3>Customer information</h3><p class="mute sub">Optional. Shared with the merchant only after your payment is validated, with your consent. <a href="#privacy">Privacy policy</a></p>
   <div class="row"><div><label for="cf">First name</label><input id="cf" value="${esc(pd.f)}"></div><div><label for="cl">Last name</label><input id="cl" value="${esc(pd.l)}"></div></div>
