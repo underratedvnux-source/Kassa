@@ -426,6 +426,15 @@ html[data-theme=dark] .dch .dar{fill:rgba(47,107,255,.16)!important}
 html[data-theme=dark] .dband{background:linear-gradient(150deg,#0f1d52 0,#0b0d16 62%)!important}
 }
 .dch[data-e]::after{content:attr(data-e);position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--mute);background:rgba(14,16,22,.86);padding:24px;border-radius:12px;font-size:14px}
+@media screen and (min-width:1360px){
+.dstats{grid-template-columns:repeat(8,minmax(0,1fr))!important;gap:10px}
+.dstats .dc{padding:14px 12px;min-height:118px}
+.dstats .dct{gap:8px;align-items:center;flex-wrap:nowrap}
+.dstats .dct .mute{font-size:13px;line-height:1.25;min-width:0}
+.dstats .dsi{flex:none}
+.dstats .dcv{font-size:clamp(17px,1.35vw,24px)!important;overflow-wrap:anywhere}
+.dstats .sub{font-size:12px;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+}
 </style>
 </head>
 <body>
