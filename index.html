@@ -207,6 +207,24 @@ main.pane{padding:36px clamp(28px,3vw,72px)}
 .dtip{flex-direction:column;gap:3px;align-items:flex-start}.dtip .bdg{background:rgba(255,255,255,.16);color:#fff}
 @media(max-width:720px){.dband{padding:20px 18px 66px;border-radius:16px}.dcoins{padding:0 8px;grid-template-columns:repeat(2,1fr)}}
 @media(prefers-reduced-motion:no-preference){.dln{stroke-dasharray:1200;stroke-dashoffset:1200;animation:dline 1s ease forwards}.dar{animation:dfade .9s ease both}@keyframes dline{to{stroke-dashoffset:0}}@keyframes dfade{from{opacity:0}}}
+
+/* === KASSA notifications & dashboard v2 === */
+#ntbox{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:50%;transform:translateX(-50%);z-index:9999;display:flex;flex-direction:column;gap:8px;width:min(92vw,380px);pointer-events:none}
+.ntt{display:flex;gap:12px;align-items:center;background:var(--navy);color:#fff;border-radius:14px;padding:11px 16px 11px 12px;box-shadow:0 10px 30px rgba(15,27,61,.28);animation:ntin .22s ease-out both;pointer-events:none}
+.ntt.out{animation:ntout .22s ease-in both}.ntt b{display:block;font-size:14px}.ntt .nd{display:block;font-size:12.5px;opacity:.8;overflow-wrap:anywhere}
+.nti{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:rgba(255,255,255,.14)}.ntt.ok .nti{background:var(--ok)}.ntt.bad .nti{background:#c0392b}.ntt.warn .nti{background:#b7791f}
+@keyframes ntin{from{opacity:0;transform:translateY(-14px) scale(.97)}to{opacity:1;transform:none}}@keyframes ntout{to{opacity:0;transform:translateY(-10px) scale(.97)}}
+@media(prefers-reduced-motion:reduce){.ntt,.ntt.out{animation-duration:.01s}}
+.nic{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#eef0f4;color:var(--navy)}.nic.ok{background:#e3f6ea;color:#1a8a4a}.nic.bad{background:#fde9e7;color:#c0392b}.nic.warn{background:#fdf3dc;color:#9a6a0a}
+.nrow{cursor:pointer}.nrow.nt-security.un .ndot{background:#c0392b;border-color:#c0392b}.nrow.nt-payments.un .ndot{background:var(--ok);border-color:var(--ok)}.nrow.un{background:#f7f9ff}.ndel{flex:none}
+.nflt{display:flex;flex-wrap:wrap;gap:6px}.nflt button i{font-style:normal;opacity:.6;margin-left:6px;font-size:12px}
+.dsi{width:28px;height:28px;border-radius:9px;background:#eef0f4;color:var(--navy);display:grid;place-items:center;flex:none}.dstats .dc{padding:16px}.dstats .dcv{font-size:22px}.dstats .sub{margin-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.pill2.bad{background:#fde9e7;color:#c0392b}
+.dgrid2.eq{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}@media(max-width:980px){.dgrid2.eq{grid-template-columns:1fr}}
+.ddw{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.ddl{flex:1;min-width:220px;display:flex;flex-direction:column;gap:12px}.ddr{display:flex;gap:10px;align-items:center}.ddr.z{opacity:.55}.ddv{margin-left:auto;text-align:right;display:flex;flex-direction:column}
+.dbar{height:5px;border-radius:5px;background:#eef0f4;margin-top:5px;overflow:hidden}.dbar i{display:block;height:100%;border-radius:5px}
+.dar2{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.dar2:first-child{border-top:0}.dar3{display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right}
+@media(max-width:720px){.dstats{grid-template-columns:repeat(2,1fr)}.dstats .dcv{font-size:18px}.ndel{width:100%}}
 </style>
 </head>
 <body>
@@ -2383,16 +2401,73 @@ function privacy(){
   <p class="mute">Data collected: details you type (name, e-mail, optional phone, billing address). They are shared with a merchant only after payment validation and with your consent. Purpose: receipt, invoice, customer relationship. You can access, export, correct or delete your account data in your settings; accounting records must be kept by the merchant for the legal retention period. No data is taken from other sources.</p></div>`;
 }
 function markets(p){p.innerHTML=`<h1>Crypto Markets</h1>${coinRow(false,true)}`;pxPaint()}
-const unreadN=()=>(S.notif||[]).filter(n=>!n.read).length;
+/* ===== KASSA NOTIFICATIONS : Supabase (table notifications, RLS) + Realtime + toasts ===== */
+const NT={uid:null,list:[],ready:false,err:'',ws:null,hb:null,rc:0,poll:null,flt:'all',q:[],tk:''};
+const LEG={payment:'payment_pending',link:'account_op',invoice:'invoice_created',customer:'customer_new',discount:'account_op',wallet:'account_op',settings:'account_op'};
+const NTYPES={payment_received:['payments','M12 3v14m0 0l-5-5m5 5l5-5M5 21h14','ok','Payment received'],payment_confirmed:['payments','M5 13l4 4L19 7','ok','Payment confirmed'],payment_pending:['payments','M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18z','warn','Payment pending'],payment_failed:['payments','M6 6l12 12M18 6L6 18','bad','Payment failed'],
+ customer_new:['other','M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 3.6-7 8-7s8 3 8 7','info','New customer'],invoice_created:['invoices','M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6','info','Invoice created'],invoice_paid:['invoices','M5 13l4 4L19 7','ok','Invoice paid'],
+ account_op:['other','M4 7h16M4 12h16M4 17h10','info','Account activity'],security_alert:['security','M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z','bad','Security alert'],error:['security','M12 8v5M12 17h.01M12 3l10 18H2z','bad','Error']};
+const ntD=ty=>NTYPES[ty]||NTYPES.account_op,ntCat=ty=>ntD(ty)[0];
+const ntSvg=(d,z)=>`<svg width="${z||18}" height="${z||18}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const unreadN=()=>NT.list.filter(n=>!n.read).length;
 function navBadge(){const e=$('nbd');if(!e)return;const n=unreadN();e.textContent=n>99?'99+':n;e.hidden=!n}
-function notify(type,title,detail){if(!(S.sellerOk||S.merchant))return;S.notif=S.notif||[];S.notif.unshift({id:uid(),type,title,detail:detail||'',t:Date.now(),read:false});if(S.notif.length>200)S.notif.length=200;save();navBadge()}
-let NFLT='all';
-function notifications(p){const loc=lang()==='fr'?'fr-FR':'en',all=S.notif||[],L=NFLT==='unread'?all.filter(n=>!n.read):all;
- p.innerHTML=`<div class="row" style="align-items:center;justify-content:space-between"><h1>Notifications</h1><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><div class="seg" id="nseg"><button type="button" data-f="all">All</button><button type="button" data-f="unread">Unread</button></div><button class="btn ghost" id="nra" type="button" ${unreadN()?'':'disabled'}>Mark all as read</button></div></div>
- <div class="card" style="margin-top:14px;padding:0">${L.length?L.map(n=>`<button type="button" class="nrow ${n.read?'':'un'} nt-${n.type}" data-i="${n.id}"><span class="ndot"></span><span class="ntx"><b>${esc(n.title)}</b>${n.detail?`<span class="mute sub">${esc(n.detail)}</span>`:''}</span><span class="mute sub ntm">${new Date(n.t).toLocaleString(loc,{dateStyle:'medium',timeStyle:'short'})}</span></button>`).join(''):`<p class="mute" style="padding:20px 22px;margin:0">${NFLT==='unread'?'No unread notifications.':'No notifications yet. Payments, customers, invoices and important setting changes will appear here.'}</p>`}</div>`;
- p.querySelectorAll('#nseg button').forEach(b=>{b.classList.toggle('on',b.dataset.f===NFLT);b.onclick=()=>{NFLT=b.dataset.f;notifications(p)}});
- p.querySelectorAll('.nrow').forEach(b=>b.onclick=()=>{const n=all.find(x=>x.id===b.dataset.i);if(n&&!n.read){n.read=true;save();notifications(p);navBadge()}});
- $('nra').onclick=()=>{all.forEach(n=>n.read=true);save();notifications(p);navBadge()}}
+const ntReq=(m,q,body,pref)=>syRest(m,'notifications'+q,body,pref?{Prefer:pref}:undefined);
+function ntUI(){navBadge();if(NT.render)NT.render()}
+/* --- toasts : 3 secondes exactement, haut-centre, non bloquants --- */
+function ntToast(n){let box=$('ntbox');if(!box){box=document.createElement('div');box.id='ntbox';box.setAttribute('role','status');box.setAttribute('aria-live','polite');document.body.appendChild(box)}NT.q.push(n);ntPump()}
+function ntPump(){const box=$('ntbox');if(!box)return;while(NT.q.length&&box.children.length<4){const n=NT.q.shift(),d=ntD(n.type),el=document.createElement('div');el.className='ntt '+d[2];
+ el.innerHTML='<span class="nti">'+ntSvg(d[1],18)+'</span><div><b></b><span class="nd"></span></div>';el.querySelector('b').textContent=t(n.title);el.querySelector('.nd').textContent=n.description||'';box.appendChild(el);
+ setTimeout(()=>el.classList.add('out'),2780);setTimeout(()=>{el.remove();ntPump()},3000)}}
+/* --- création d'une notification (anti-doublons : clé locale + index unique serveur) --- */
+function notify(type,title,detail,key){if(!(S.sellerOk||S.merchant))return;const ty=LEG[type]||type;
+ if(key&&NT.list.some(n=>n.dedupe_key===key))return;
+ ntSend({id:crypto.randomUUID(),type:ty,title,description:detail||'',read:false,created_at:new Date().toISOString(),dedupe_key:key||crypto.randomUUID()})}
+async function ntSend(n){const u=await syUid();if(!u)return;n.user_id=u;if(NT.uid&&NT.uid!==u)return;
+ try{const r=await ntReq('POST','?on_conflict=user_id,dedupe_key',n,'resolution=ignore-duplicates,return=representation');if(r===null)return;if(r.length)ntAdd(r[0],true)}
+ catch(e){try{const k='kassa_nq_'+u,q=JSON.parse(localStorage.getItem(k)||'[]');q.push(n);localStorage.setItem(k,JSON.stringify(q.slice(-100)))}catch(_){}ntToast(n)}}
+async function ntFlush(){try{const k='kassa_nq_'+NT.uid,q=JSON.parse(localStorage.getItem(k)||'[]');if(!q.length)return;await ntReq('POST','?on_conflict=user_id,dedupe_key',q.map(n=>Object.assign({},n,{user_id:NT.uid})),'resolution=ignore-duplicates,return=minimal');localStorage.removeItem(k);await ntRefresh()}catch(e){}}
+function ntAdd(r,toast){if(!r||r.user_id!==NT.uid||NT.list.some(n=>n.id===r.id))return;NT.list.unshift(r);NT.list.sort((a,b)=>b.created_at<a.created_at?-1:1);if(toast)ntToast(r);ntUI()}
+async function ntRefresh(){if(!NT.uid||NT.busy)return;NT.busy=1;try{const r=await ntReq('GET','?select=*&user_id=eq.'+NT.uid+'&order=created_at.desc&limit=1000');
+  if(r){const old=new Set(NT.list.map(n=>n.id)),nw=NT.ready?r.filter(n=>!old.has(n.id)):[];NT.list=r;NT.err='';nw.slice(0,4).forEach(ntToast);ntUI()}}
+ catch(e){if(!NT.ready)NT.err=/404|400/.test(e.message)?'setup':'net';ntUI()}NT.busy=0}
+async function ntInit(){if(!(SB.url&&SB.key)||NT.init)return;NT.init=1;try{const u=await syUid();if(!u){ntStop();return}
+  if(NT.uid&&NT.uid!==u)ntStop();if(NT.uid===u&&NT.ready)return;NT.uid=u;await ntRefresh();if(NT.err==='setup')return;NT.ready=true;
+  if(S.notif&&S.notif.length&&!S._ntm){const rows=S.notif.map(n=>({id:crypto.randomUUID(),user_id:u,type:LEG[n.type]||'account_op',title:n.title,description:n.detail||'',read:!!n.read,created_at:new Date(n.t).toISOString(),dedupe_key:'legacy:'+n.id}));
+   await ntReq('POST','?on_conflict=user_id,dedupe_key',rows,'resolution=ignore-duplicates,return=minimal');S.notif=[];S._ntm=1;save();await ntRefresh()}
+  await ntFlush();ntConnect();clearInterval(NT.poll);NT.poll=setInterval(()=>{if(!document.hidden)ntRefresh()},30000);ntUI()}catch(e){console.warn('KASSA notifications',e)}finally{NT.init=0}}
+function ntStop(){try{if(NT.ws){const w=NT.ws;NT.ws=null;w.close()}}catch(e){}clearInterval(NT.hb);clearInterval(NT.poll);Object.assign(NT,{uid:null,list:[],ready:false,err:'',tk:''});navBadge()}
+/* --- Realtime (protocole Phoenix de Supabase), reconnexion automatique + repli par polling --- */
+async function ntConnect(){if(NT.ws||!NT.uid)return;const tok=await sbTok();if(!tok)return;let ws;try{ws=new WebSocket(SB.url.replace(/^http/,'ws')+'/realtime/v1/websocket?apikey='+encodeURIComponent(SB.key)+'&vsn=1.0.0')}catch(e){return}
+ NT.ws=ws;NT.tk=tok;let ref=0;const topic='realtime:kassa-notif-'+NT.uid,send=(tp,ev,pl)=>{if(ws.readyState===1)ws.send(JSON.stringify({topic:tp,event:ev,payload:pl,ref:String(++ref)}))};
+ ws.onopen=()=>{NT.rc=0;send(topic,'phx_join',{config:{broadcast:{ack:false,self:false},presence:{key:''},postgres_changes:[{event:'*',schema:'public',table:'notifications',filter:'user_id=eq.'+NT.uid}]},access_token:tok});
+  clearInterval(NT.hb);NT.hb=setInterval(async()=>{send('phoenix','heartbeat',{});const k=await sbTok();if(k&&k!==NT.tk){NT.tk=k;send(topic,'access_token',{access_token:k})}},25000)};
+ ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}if(m.event!=='postgres_changes')return;const d=m.payload&&m.payload.data;if(!d)return;
+  if(d.type==='INSERT')ntAdd(d.record,true);else if(d.type==='UPDATE'){const n=NT.list.find(x=>x.id===d.record.id);if(n){n.read=d.record.read;ntUI()}}
+  else if(d.type==='DELETE'&&d.old_record){NT.list=NT.list.filter(x=>x.id!==d.old_record.id);ntUI()}};
+ ws.onerror=()=>{try{ws.close()}catch(_){}};
+ ws.onclose=()=>{clearInterval(NT.hb);if(NT.ws===ws){NT.ws=null;if(NT.uid)setTimeout(()=>{ntRefresh();ntConnect()},Math.min(30000,1000*Math.pow(2,NT.rc++)))}}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&NT.uid){ntRefresh();ntConnect()}});addEventListener('online',()=>{if(NT.uid){ntRefresh();ntConnect()}});
+/* --- actions (toutes écrites en base ; l'interface ne change qu'après confirmation du serveur) --- */
+const ntFail=()=>ntToast({type:'error',title:'Action failed',description:t('Please try again.')});
+async function ntRead(ids){const l=NT.list.filter(n=>ids.includes(n.id)&&!n.read);if(!l.length)return;l.forEach(n=>n.read=true);ntUI();
+ try{await ntReq('PATCH','?user_id=eq.'+NT.uid+'&id=in.('+l.map(n=>n.id).join(',')+')',{read:true},'return=minimal')}catch(e){l.forEach(n=>n.read=false);ntUI();ntFail()}}
+async function ntReadAll(){const l=NT.list.filter(n=>!n.read);if(!l.length)return;l.forEach(n=>n.read=true);ntUI();
+ try{await ntReq('PATCH','?user_id=eq.'+NT.uid+'&read=eq.false',{read:true},'return=minimal')}catch(e){l.forEach(n=>n.read=false);ntUI();ntFail()}}
+async function ntDel(id){try{await ntReq('DELETE','?user_id=eq.'+NT.uid+'&id=eq.'+id,null,'return=minimal');NT.list=NT.list.filter(n=>n.id!==id);ntUI();ntRefresh()}catch(e){ntFail()}}
+async function ntDelAll(){try{await ntReq('DELETE','?user_id=eq.'+NT.uid,null,'return=minimal');NT.list=[];ntUI();ntRefresh()}catch(e){ntFail()}}
+function notifications(p){NT.render=()=>{if(/^#app-notifications/.test(location.hash)&&p.isConnected)notifications(p)};ntInit();
+ const loc=lang()==='fr'?'fr-FR':'en',all=NT.list,un=unreadN(),
+ F={all:()=>1,unread:n=>!n.read,payments:n=>ntCat(n.type)==='payments',invoices:n=>ntCat(n.type)==='invoices',security:n=>ntCat(n.type)==='security',other:n=>ntCat(n.type)==='other'},
+ FT=[['all','All'],['unread','Unread'],['payments','Payments'],['invoices','Invoices'],['security','Security'],['other','Other events']],fl=F[NT.flt]?NT.flt:'all',L=all.filter(F[fl]);
+ const rows=L.map(n=>{const d=ntD(n.type);return `<div class="nrow ${n.read?'':'un'} nt-${d[0]}" data-i="${n.id}" role="button" tabindex="0"><span class="ndot"></span><span class="nic ${d[2]}">${ntSvg(d[1],18)}</span><span class="ntx"><b>${esc(t(n.title))}</b>${n.description?`<span class="mute sub">${esc(n.description)}</span>`:''}<span class="mute sub">${esc(t(d[3]))}</span></span><span class="mute sub ntm">${new Date(n.created_at).toLocaleString(loc,{dateStyle:'medium',timeStyle:'short'})}</span><button type="button" class="btn ghost sm ndel" data-d="${n.id}">Delete</button></div>`}).join('');
+ const empty=NT.err==='setup'?'<div class="note" style="margin:16px">Notifications are not set up yet: run the SQL migration (kassa_notifications.sql) in Supabase.</div>':NT.err==='net'?'<div class="note" style="margin:16px">Notifications could not be loaded. Check your connection.</div>':!NT.ready?'<p class="mute" style="padding:20px 22px;margin:0">Loading…</p>':`<p class="mute" style="padding:20px 22px;margin:0">${fl==='all'?'No notifications yet. Payments, customers, invoices and important account events will appear here.':'No notifications in this category.'}</p>`;
+ p.innerHTML=`<div class="row" style="align-items:center;justify-content:space-between"><div><h1 style="margin-bottom:2px">Notifications</h1><div class="mute sub"><b>${all.length}</b> <span>total</span> · <b>${un}</b> <span>unread</span></div></div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn ghost" id="nra" type="button" ${un?'':'disabled'}>Mark all as read</button><button class="btn ghost" id="nda" type="button" ${all.length?'':'disabled'}>Delete all</button></div></div>
+ <div class="seg nflt" id="nseg" style="margin-top:12px">${FT.map(f=>`<button type="button" data-f="${f[0]}" class="${f[0]===fl?'on':''}">${f[1]}<i>${all.filter(F[f[0]]).length}</i></button>`).join('')}</div>
+ <div class="card" id="nlist" style="margin-top:14px;padding:0;overflow:hidden">${L.length?rows:empty}</div>`;
+ p.querySelectorAll('#nseg button').forEach(b=>b.onclick=()=>{NT.flt=b.dataset.f;notifications(p)});
+ $('nra').onclick=()=>ntReadAll();$('nda').onclick=()=>{if(confirm(t('Delete all notifications? This cannot be undone. Your transactions, invoices and other data will not be affected.')))ntDelAll()};
+ const nl=$('nlist');nl.onclick=e=>{const d=e.target.closest('.ndel');if(d){e.stopPropagation();return ntDel(d.dataset.d)}const r=e.target.closest('.nrow');if(r)ntRead([r.dataset.i])};
+ nl.onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('nrow')){e.preventDefault();ntRead([e.target.dataset.i])}}}
 function csvExport(){const q=v=>{let t=String(v==null?'':v);if(/^[=+\-@\t\r]/.test(t))t="'"+t;return /[",\n\r]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t},
  H=['No.','Date (UTC)','Item','Order reference','Quantity','Total excl. VAT','VAT','Total incl. VAT','Currency','Coin','Crypto amount','Value (EUR)','Network','Transaction ID','Verified on-chain','Customer','Customer e-mail','Discount code'],
  R=S.tx.map(t=>[t.no,new Date(t.date).toISOString(),t.item,t.order,t.qty,t.ht,t.vatAmt,t.ttc,t.cur,t.coin,t.amt,t.eurv,t.net,t.txid,t.verified?'yes':'no',t.cust?((t.cust.first||'')+' '+(t.cust.last||'')).trim():'',t.cust?t.cust.email:'',t.dc?t.dc.code:'']),
@@ -2404,7 +2479,7 @@ function app(tab,role){
   if(role==='seller'&&!S.sellerOk&&!S.merchant)return location.hash='#signup-seller';
   root.innerHTML=`<header class="bar"><button class="menu" id="mb" type="button" aria-label="Menu" aria-expanded="false" aria-controls="sd"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><b>${a==='profile'?'Profile':(T.find(x=>x[0]===a)||T[0])[1]}</b></header><div class="app" id="ap"><div class="scrim"></div><nav class="side" id="sd"><a class="logo" href="#home" style="margin-bottom:6px">KASSA</a><a class="pill prof ${a==='profile'?'on':''}" href="#${pre}-profile" style="margin:0 12px 8px;align-self:flex-start"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>${role==='seller'?'Seller':'Customer'}</a><a href="#home">← Home</a>${T.map(t=>`<a href="#${pre}-${t[0]}" class="${t[0]===a?'on':''}">${t[1]}${t[0]==='notifications'?'<span class="nbd" id="nbd" hidden></span>':''}</a>`).join('')}</nav><main class="pane" id="pane"></main></div>`;
   const F=role==='seller'?{dashboard,positions,profile,links,transactions,customers,discounts,invoices,receipts,wallets,markets,notifications,settings}:{dashboard:cDash,positions,profile,wallet:cWallet,payments:cTx,transactions:cTx,invoices:invoices,receipts:receipts,markets,settings:cSet};
-  S.role=role;(F[a]||F.dashboard)($('pane'),sub);menuInit();pxPaint();navBadge();
+  S.role=role;(F[a]||F.dashboard)($('pane'),sub);menuInit();pxPaint();navBadge();if(role==='seller')ntInit();
 }
 const mailTo=(t,k)=>{const d=location.href.split('#')[0]+'#doc-'+k+'-'+t.id;return 'mailto:'+encodeURIComponent(t.cust?.email||'')+'?subject='+encodeURIComponent((k==='inv'?'Invoice ':'Receipt ')+t[k]+' - '+t.m.name)+'&body='+encodeURIComponent(`Thank you for your payment to ${t.m.name}.\n${t.item} x${t.qty}\nTotal: ${t.ttc} ${t.cur}\nPaid with: ${t.amt} ${t.coin}\nDate: ${new Date(t.date).toLocaleString()}\nDocument: ${d}`)};
 const DOCS=t=>`<a class="btn ghost sm" href="#doc-inv-${t.id}">Invoice</a> <a class="btn ghost sm" href="#doc-rcp-${t.id}">Receipt</a>${t.cust?` <a class="btn ghost sm" href="${mailTo(t,'inv')}">Resend invoice</a> <a class="btn ghost sm" href="${mailTo(t,'rcp')}">Resend receipt</a>`:''}`;
@@ -2441,7 +2516,7 @@ function transactions(p){
       S.tx.unshift({id:uid(),linkId:l.id,no:`TX-${yr}-${pad(++sq.tx,5)}`,inv:`FA-${yr}-${pad(++sq.inv,5)}`,rcp:`TK-${yr}-${pad(++sq.rcp,5)}`,order:l.ref||'',item:l.name,qty:q,unit,vat,ht,vatAmt:va,ttc:r2(ht+va),cur:l.cur,coin:k,amt,eurv,net:COINS.find(c=>c.k===k).net,txid,date:Date.now(),verified:false,dc:dof?{code:dd.code,off:dof}:null,
         mention:S.tax.status==='vat'?'':S.tax.mention,cust:pe?{first:pe.first,last:pe.last,email:pe.email,phone:pe.phone,addr:pe.addr}:null,m:{name:S.merchant,addr:S.tax.addr,siret:S.tax.siret,vatno:S.tax.vatno,contact:S.tax.contact,legal:S.tax.legal}});
       if(dof){dd.used++;dd.uses.push({d:Date.now(),order:sq.tx})}
-      S.pending=S.pending.filter(x=>x!==pe);notify('payment','Payment recorded',S.tx[0].no+' · '+money(S.tx[0].ttc,S.tx[0].cur)+' · '+S.tx[0].amt+' '+S.tx[0].coin);save();if(S.mail.auto&&S.mail.url&&pe)['inv','rcp'].forEach(k=>sendDoc(S.tx[0],k,pe.email));transactions(p)}};
+      S.pending=S.pending.filter(x=>x!==pe);notify('payment','Payment recorded (not yet verified)',S.tx[0].no+' · '+money(S.tx[0].ttc,S.tx[0].cur)+' · '+S.tx[0].amt+' '+S.tx[0].coin,'tx:'+S.tx[0].id);save();if(S.mail.auto&&S.mail.url&&pe)['inv','rcp'].forEach(k=>sendDoc(S.tx[0],k,pe.email));transactions(p)}};
 }
 function cDash(p){const t=myTx(),ms=[...new Set(t.map(x=>x.m.name))];p.innerHTML=`<h1>Hello ${esc(S.cust.first)}</h1><div class="stats"><div class="card stat"><span class="mute">Payments</span><b>${t.length}</b></div><div class="card stat"><span class="mute">Merchants</span><b>${ms.length}</b></div></div><div class="card"><h3>Merchants you paid</h3><p class="mute">${ms.length?ms.map(esc).join(', '):'None yet.'}</p></div><div class="card" style="margin-top:14px"><h3>Accepted coins</h3><p class="mute">${COINS.map(c=>`<a href="#coin-${c.k.toLowerCase()}">${c.k}</a>`).join(' · ')}</p></div>`}
 function cWallet(p){const _h=`<h1>My Wallet</h1><div class="card"><h3>Method A · Pay from your own wallet (available)</h3><p class="mute">Open a merchant’s KASSA link, pick a coin and send from the wallet you control. KASSA never sees your keys.</p></div><div id="kw" class="card" style="margin-top:14px"></div>`;p.innerHTML=_h;kwMount(p,'customer')}
@@ -2455,7 +2530,7 @@ function proto(){return ''}
 
 let DPER='d30',DHID=false,DFLT='',DWT=0;
 function dashBuckets(per,loc){const now=new Date(),Y=now.getFullYear(),M=now.getMonth(),D=now.getDate(),b=[];
- if(per==='d1'){for(let h=0;h<24;h++){const d=new Date(Y,M,D,h);b.push({s:+d,e:+new Date(Y,M,D,h+1),l:d.toLocaleTimeString(loc,{hour:'2-digit',minute:'2-digit'}),f:d.toLocaleString(loc,{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})})}}
+ if(per==='d1'){const h0=+new Date(Y,M,D,now.getHours());for(let i=23;i>=0;i--){const d=new Date(h0-i*36e5);b.push({s:+d,e:+d+36e5,l:d.toLocaleTimeString(loc,{hour:'2-digit',minute:'2-digit'}),f:d.toLocaleString(loc,{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})})}}
  else if(per==='m12'){for(let i=11;i>=0;i--){const d=new Date(Y,M-i,1);b.push({s:+d,e:+new Date(d.getFullYear(),d.getMonth()+1,1),l:d.toLocaleDateString(loc,{month:'short'}),f:d.toLocaleDateString(loc,{month:'long',year:'numeric'})})}}
  else{const n=per==='d7'?7:30;for(let i=n-1;i>=0;i--){const d=new Date(Y,M,D-i);b.push({s:+d,e:+new Date(d.getFullYear(),d.getMonth(),d.getDate()+1),l:d.toLocaleDateString(loc,{day:'numeric',month:'short'}),f:d.toLocaleDateString(loc,{weekday:'long',day:'numeric',month:'long'})})}}
  return b}
@@ -2467,12 +2542,12 @@ function smoothPath(P){const n=P.length;if(n<2)return'';const dx=[],m=[],t=[];
 const dashBdg=(c,pv,loc)=>{if(pv>0){const d=(c-pv)/pv*100;return `<span class="bdg ${d>=0?'up':'dn'}">${d>=0?'+':'−'}${Math.abs(d).toFixed(1).replace('.',loc==='fr-FR'?',':'.')}%</span>`}return c>0?'<span class="bdg up">New</span>':'<span class="bdg">—</span>'};
 const dashM=(v,c)=>DHID?'•••••':money(v,c);
 function dashPaint(p){const loc=lang()==='fr'?'fr-FR':'en',B=dashBuckets(DPER,loc),inR=(t,s0,e0)=>t.date>=s0&&t.date<e0,
- vals=B.map(x=>{const r=S.tx.filter(t=>inR(t,x.s,x.e));return{v:r.reduce((a,t)=>a+t.ttc,0),n:r.length}}),st=B[0].s,en=B[B.length-1].e,
- ps=DPER==='m12'?+new Date(new Date(st).getFullYear(),new Date(st).getMonth()-12,1):st-(en-st),cur=S.tx.filter(t=>inR(t,st,en)),prv=S.tx.filter(t=>inR(t,ps,st)),
+ vals=B.map(x=>{const r=okTx().filter(t=>inR(t,x.s,x.e));return{v:r.reduce((a,t)=>a+t.ttc,0),n:r.length}}),st=B[0].s,en=B[B.length-1].e,
+ ps=DPER==='m12'?+new Date(new Date(st).getFullYear(),new Date(st).getMonth()-12,1):st-(en-st),cur=okTx().filter(t=>inR(t,st,en)),prv=okTx().filter(t=>inR(t,ps,st)),
  tot=cur.reduce((a,t)=>a+t.ttc,0),ptot=prv.reduce((a,t)=>a+t.ttc,0),avg=cur.length?tot/cur.length:0,pavg=prv.length?ptot/prv.length:0,big=cur.reduce((a,t)=>Math.max(a,t.ttc),0),
  W=640,H=250,L=48,R=10,T=14,Bm=28,ch=H-T-Bm,mx=Math.max(1,...vals.map(x=>x.v))*1.12,N=B.length,X=i=>L+(W-L-R)*(N===1?.5:i/(N-1)),Y=v=>T+ch-ch*v/mx,
  cf=new Intl.NumberFormat(loc,{notation:'compact',maximumFractionDigits:1}),every=N>24?6:N>12?5:N>7?4:1,pts=vals.map((x,i)=>[X(i),Y(x.v)]),line=smoothPath(pts),area=line+`L${X(N-1).toFixed(1)},${T+ch}L${X(0).toFixed(1)},${T+ch}Z`;
- $('dtot').textContent=dashM(tot);$('ddel').innerHTML=dashBdg(tot,ptot,loc);
+ dashStats({st,en,ps,tot,ptot,loc});$('dtot').textContent=dashM(tot);$('ddel').innerHTML=dashBdg(tot,ptot,loc);
  $('dsn').textContent=cur.length;$('dsnb').innerHTML=dashBdg(cur.length,prv.length,loc);$('dsa').textContent=dashM(avg);$('dsab').innerHTML=dashBdg(avg,pavg,loc);$('dsl').textContent=dashM(big);
  let g='';for(let i=0;i<=3;i++){const y=T+ch-ch*i/3;g+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-dasharray="${i?'3 4':'0'}"/><text x="${L-8}" y="${y+4}" text-anchor="end" font-size="11" fill="var(--mute)">${DHID?'':cf.format(mx/1.12*i/3)}</text>`}
  const xl=B.map((x,i)=>i%every===0?`<text x="${X(i)}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--mute)">${x.l}</text>`:'').join(''),
@@ -2483,29 +2558,49 @@ function dashPaint(p){const loc=lang()==='fr'?'fr-FR':'en',B=dashBuckets(DPER,lo
   hide=()=>{gl.setAttribute('opacity',0);gc.setAttribute('opacity',0);tip.hidden=true};el.onmouseenter=show;el.onmouseleave=hide;el.onclick=show;el.ontouchstart=show});
  p.querySelectorAll('#dseg button').forEach(b=>b.classList.toggle('on',b.dataset.p===DPER))}
 function dashRows(){const loc=lang()==='fr'?'fr-FR':'en',L=S.tx.filter(t=>!DFLT||t.coin===DFLT).slice(0,8);
- return L.length?`<table class="dtb"><thead><tr><th>ID</th><th>Status</th><th>Customer</th><th>Date</th><th>Amount</th><th>Paid with</th><th></th></tr></thead><tbody>${L.map(t=>`<tr><td><b>${esc(t.no)}</b></td><td><span class="pill2 ${t.verified?'ok':''}">${t.verified?'Verified':'Unverified'}</span></td><td>${t.cust?esc((t.cust.first+' '+t.cust.last).trim()):'—'}</td><td>${new Date(t.date).toLocaleString(loc,{dateStyle:'medium',timeStyle:'short'})}</td><td><b>${dashM(t.ttc,t.cur)}</b></td><td><span style="display:inline-flex;align-items:center;gap:6px">${lg(t.coin,16)}${(+t.amt).toLocaleString(loc,{maximumFractionDigits:8})} ${t.coin}</span></td><td style="white-space:nowrap"><a class="btn ghost sm" href="#doc-inv-${t.id}">Invoice</a> <a class="btn ghost sm" href="#doc-rcp-${t.id}">Receipt</a></td></tr>`).join('')}</tbody></table>`:'<p class="mute" style="margin:6px 0 0">Nothing yet.</p>'}
+ return L.length?`<table class="dtb"><thead><tr><th>ID</th><th>Status</th><th>Customer</th><th>Date</th><th>Amount</th><th>Paid with</th><th></th></tr></thead><tbody>${L.map(t=>`<tr><td><b>${esc(t.no)}</b></td><td>${stPill(txSt(t))}</td><td>${t.cust?esc((t.cust.first+' '+t.cust.last).trim()):'—'}</td><td>${new Date(t.date).toLocaleString(loc,{dateStyle:'medium',timeStyle:'short'})}</td><td><b>${dashM(t.ttc,t.cur)}</b></td><td><span style="display:inline-flex;align-items:center;gap:6px">${lg(t.coin,16)}${(+t.amt).toLocaleString(loc,{maximumFractionDigits:8})} ${t.coin}</span></td><td style="white-space:nowrap"><a class="btn ghost sm" href="#doc-inv-${t.id}">Invoice</a> <a class="btn ghost sm" href="#doc-rcp-${t.id}">Receipt</a></td></tr>`).join('')}</tbody></table>`:'<p class="mute" style="margin:6px 0 0">Nothing yet.</p>'}
 async function dashWallet(){const e=$('dwb');if(!e)return;if(!posWallet()){e.textContent='—';return}
  try{await posLoad();const f=$('dwb');if(!f)return;if(POSE||!POSB){f.textContent='—';return}const D=dc(),Z=D==='EUR'?FX:1;let tot=0,miss=0;
   POSK.forEach(k=>{if(k==='XMR'||!POSB[k])return;const q=PX[k==='LBTC'?'BTC':k];if(q&&q.usd>0&&Z)tot+=POSB[k]*q.usd*Z;else miss=1});
   f.textContent=miss?'…':dashM(tot,D);if(miss&&DWT++<6)setTimeout(dashWallet,3000)}catch(x){const f=$('dwb');if(f)f.textContent='—'}}
+const okTx=()=>S.tx.filter(x=>x.status!=='failed'),txSt=x=>x.status==='failed'?'failed':x.verified?'confirmed':'pending',
+ custFirst=()=>{const m={};S.tx.forEach(x=>{if(x.cust&&x.cust.email){const e=x.cust.email.toLowerCase();if(!(e in m)||x.date<m[e].d)m[e]={d:x.date,n:((x.cust.first||'')+' '+(x.cust.last||'')).trim()||x.cust.email}}});return m},
+ stPill=s=>`<span class="pill2 ${s==='confirmed'?'ok':s==='failed'?'bad':''}">${t(s==='confirmed'?'Confirmed':s==='failed'?'Failed':s==='new'?'New':s==='created'?'Created':'Pending')}</span>`,
+ DSC=[['bal','Wallet balance','M3 7h18v12H3zM3 7l2-3h14l2 3M16 13h2.5'],['rec','Total received','M12 3v14m0 0l-5-5m5 5l5-5M5 21h14'],['rev','Revenue','M4 19V9m6 10V5m6 14v-8m4 8H2'],['pay','Payments','M3 6h18v12H3zM3 10h18'],['con','Confirmed payments','M5 13l4 4L19 7'],['pen','Pending payments','M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18z'],['fail','Failed payments','M6 6l12 12M18 6L6 18'],['cus','Customers','M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 3.6-7 8-7s8 3 8 7']];
 function dashboard(p){
-  const n=COINS.filter(c=>S.wallets[c.k]).length,loc=lang()==='fr'?'fr-FR':'en',now=Date.now(),D14=Array.from({length:14},(_,i)=>{const d=new Date();d.setHours(0,0,0,0);return +d-(13-i)*864e5}),
-  cc=COINS.map(c=>{const r=S.tx.filter(t=>t.coin===c.k),ser=D14.map(d=>r.filter(t=>t.date>=d&&t.date<d+864e5).reduce((a,t)=>a+t.eurv,0)),mxs=Math.max(1,...ser),pts=ser.map((v,i)=>[i*(84/13),30-26*v/mxs]);
-   return{c,q:r.reduce((a,t)=>a+(+t.amt||0),0),v:r.reduce((a,t)=>a+(+t.eurv||0),0),path:smoothPath(pts),any:ser.some(v=>v>0)}}),
-  eye=DHID?'<path d="M3 3l18 18M10.6 6.2A9.8 9.8 0 0112 6c5 0 8.5 4 9.5 6a14 14 0 01-3 3.7M6.6 6.7A14 14 0 002.5 12c1 2 4.5 6 9.5 6 1.4 0 2.7-.3 3.8-.8"/>':'<path d="M2.5 12C3.5 10 7 6 12 6s8.5 4 9.5 6c-1 2-4.5 6-9.5 6s-8.5-4-9.5-6z"/><circle cx="12" cy="12" r="3"/>';
+  const n=COINS.filter(c=>S.wallets[c.k]).length,eye=DHID?'<path d="M3 3l18 18M10.6 6.2A9.8 9.8 0 0112 6c5 0 8.5 4 9.5 6a14 14 0 01-3 3.7M6.6 6.7A14 14 0 002.5 12c1 2 4.5 6 9.5 6 1.4 0 2.7-.3 3.8-.8"/>':'<path d="M2.5 12C3.5 10 7 6 12 6s8.5 4 9.5 6c-1 2-4.5 6-9.5 6s-8.5-4-9.5-6z"/><circle cx="12" cy="12" r="3"/>';
   p.innerHTML=`<h1>Dashboard</h1>${proto()}
-  <section class="dband"><div class="dbt"><div><span class="dbl">Total received</span><div class="dbv">${dashM(S.tx.reduce((a,t)=>a+t.ttc,0))}</div></div><button type="button" class="dbeye" id="dbeye"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${eye}</svg><span>${DHID?'Show':'Hide'}</span></button></div>
+  <section class="dband"><div class="dbt"><div><span class="dbl">Total received</span><div class="dbv">${dashM(okTx().reduce((a,x)=>a+x.ttc,0))}</div></div><button type="button" class="dbeye" id="dbeye"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${eye}</svg><span>${DHID?'Show':'Hide'}</span></button></div>
   <div class="dchips"><span><i>Transactions</i><b>${S.tx.length}</b></span><span><i>Awaiting payment</i><b>${S.pending.length}</b></span><span><i>Wallets configured</i><b>${n}/${COINS.length}</b></span></div></section>
-  <div class="dcoins">${cc.map(x=>`<div class="card dc"><div class="dct">${lg(x.c.k,22)}<b>${x.c.k}</b></div><div class="dcv">${DHID?'•••••':x.q.toLocaleString(loc,{maximumFractionDigits:8})}</div><div class="mute sub">${dashM(x.v,'EUR')}</div><svg class="dsp" viewBox="0 0 84 34" width="84" height="34" aria-hidden="true"><path d="${x.path}" fill="none" stroke="${x.any?'var(--ok)':'var(--line)'}" stroke-width="2" stroke-linecap="round"/></svg></div>`).join('')}</div>
+  <div class="dcoins dstats">${DSC.map(x=>`<div class="card dc"><div class="dct"><span class="dsi">${ntSvg(x[2],16)}</span><span class="mute">${x[1]}</span></div><div class="dcv" id="${x[0]==='bal'?'dwb':'v_'+x[0]}">…</div><div class="mute sub" id="s_${x[0]}"></div></div>`).join('')}</div>
   <div class="dgrid2"><div class="card"><div class="row" style="align-items:center;justify-content:space-between"><div><span class="mute">Revenue</span><div class="dbigrow"><b id="dtot" class="dbig"></b><span id="ddel"></span></div></div>
-  <div class="seg" id="dseg"><button type="button" data-p="d1">Today</button><button type="button" data-p="d7">7 days</button><button type="button" data-p="d30">30 days</button><button type="button" data-p="m12">12 months</button></div></div><div id="dch" class="dch"></div></div>
-  <div class="card"><span class="mute">Wallet balance</span><div class="dbigrow"><b class="dbig" id="dwb">…</b></div><div class="mute sub" style="margin-bottom:10px">Excludes Monero (private balance)</div>
-  <div class="dsr"><span>Payments</span><span class="dsv"><b id="dsn"></b><span id="dsnb"></span></span></div><div class="dsr"><span>Average ticket</span><span class="dsv"><b id="dsa"></b><span id="dsab"></span></span></div><div class="dsr"><span>Largest payment</span><span class="dsv"><b id="dsl"></b></span></div></div></div>
+  <div class="seg" id="dseg"><button type="button" data-p="d1">24 h</button><button type="button" data-p="d7">7 days</button><button type="button" data-p="d30">30 days</button><button type="button" data-p="m12">12 months</button></div></div><div id="dch" class="dch"></div></div>
+  <div class="card"><span class="mute">Selected period</span><div class="dsr"><span>Payments</span><span class="dsv"><b id="dsn"></b><span id="dsnb"></span></span></div><div class="dsr"><span>Average ticket</span><span class="dsv"><b id="dsa"></b><span id="dsab"></span></span></div><div class="dsr"><span>Largest payment</span><span class="dsv"><b id="dsl"></b></span></div></div></div>
+  <div class="dgrid2 eq" style="margin-top:14px"><div class="card" id="ddist"></div><div class="card" id="dact"></div></div>
   <div class="card" style="margin-top:14px"><div class="row" style="align-items:center;justify-content:space-between"><h3 style="margin:0">Latest transactions</h3><div style="display:flex;gap:8px;align-items:center"><select id="dflt" class="dflt" hidden><option value="">All coins</option>${COINS.map(c=>`<option value="${c.k}">${c.n}</option>`).join('')}</select><button type="button" class="btn sm" id="dfb">Filter</button></div></div><div class="scroll" id="dtx" style="margin-top:10px">${dashRows()}</div>${S.tx.length>8?'<p style="margin:12px 0 0"><a href="#app-transactions">View all transactions</a></p>':''}</div>`;
   $('dbeye').onclick=()=>{DHID=!DHID;dashboard(p)};
   $('dflt').value=DFLT;$('dfb').onclick=()=>{const f=$('dflt');f.hidden=!f.hidden;if(!f.hidden)f.focus()};$('dflt').onchange=e=>{DFLT=e.target.value;$('dtx').innerHTML=dashRows()};if(DFLT)$('dflt').hidden=false;
-  p.querySelectorAll('#dseg button').forEach(b=>b.onclick=()=>{DPER=b.dataset.p;dashPaint(p)});dashPaint(p);DWT=0;dashWallet();
+  p.querySelectorAll('#dseg button').forEach(b=>b.onclick=()=>{DPER=b.dataset.p;dashPaint(p)});dashPaint(p);dashDist();dashAct();DWT=0;dashWallet();
 }
+function dashStats(c){const loc=c.loc,all=S.tx,ok=okTx(),cf=custFirst(),em=Object.keys(cf),inR=(d,s,e)=>d>=s&&d<e,
+ cnt=f=>({a:all.filter(f).length,c:all.filter(x=>f(x)&&inR(x.date,c.st,c.en)).length,p:all.filter(x=>f(x)&&inR(x.date,c.ps,c.st)).length}),
+ cu={a:em.length,c:em.filter(e=>inR(cf[e].d,c.st,c.en)).length,p:em.filter(e=>inR(cf[e].d,c.ps,c.st)).length},
+ sub=(x,lbl)=>`${t(lbl)}: <b>${x.c}</b> ${dashBdg(x.c,x.p,loc)}`,set=(k,v,s)=>{const a=$('v_'+k),b=$('s_'+k);if(a)a.textContent=v;if(b)b.innerHTML=s||''};
+ set('rec',dashM(ok.reduce((a,x)=>a+x.ttc,0)),ok.length+' '+t(ok.length===1?'payment':'payments'));
+ set('rev',dashM(c.tot),dashBdg(c.tot,c.ptot,loc)+' <span>'+t('vs previous period')+'</span>');
+ set('pay',cnt(()=>1).a,sub(cnt(()=>1),'In period'));set('con',cnt(x=>txSt(x)==='confirmed').a,sub(cnt(x=>txSt(x)==='confirmed'),'In period'));
+ set('pen',cnt(x=>txSt(x)==='pending').a,sub(cnt(x=>txSt(x)==='pending'),'In period'));set('fail',cnt(x=>txSt(x)==='failed').a,sub(cnt(x=>txSt(x)==='failed'),'In period'));
+ set('cus',cu.a,sub(cu,'New in period'))}
+function dashDist(){const e=$('ddist');if(!e)return;const loc=lang()==='fr'?'fr-FR':'en',ok=okTx(),R=COINS.map(c=>{const r=ok.filter(x=>x.coin===c.k);return{c,n:r.length,q:r.reduce((a,x)=>a+(+x.amt||0),0),v:r.reduce((a,x)=>a+(+x.eurv||0),0)}}),T=R.reduce((a,x)=>a+x.v,0),C=2*Math.PI*42;let acc=0;
+ const arcs=T>0?R.filter(x=>x.v>0).map(x=>{const l=C*x.v/T,s=`<circle cx="60" cy="60" r="42" fill="none" stroke="${x.c.c}" stroke-width="16" stroke-dasharray="${l.toFixed(2)} ${(C-l).toFixed(2)}" stroke-dashoffset="${(-acc).toFixed(2)}" transform="rotate(-90 60 60)"><title>${x.c.n}</title></circle>`;acc+=l;return s}).join(''):'';
+ e.innerHTML=`<h3 style="margin:0 0 12px">Payments by cryptocurrency</h3><div class="ddw"><svg viewBox="0 0 120 120" width="132" height="132" role="img" aria-label="Payments by cryptocurrency" style="flex:none"><circle cx="60" cy="60" r="42" fill="none" stroke="var(--line)" stroke-width="16"/>${arcs}<text x="60" y="64" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ink)">${ok.length}</text></svg>
+ <div class="ddl">${R.map(x=>`<div class="ddr${x.n?'':' z'}">${lg(x.c.k,22)}<div style="min-width:0"><b>${x.c.n}</b><div class="mute sub">${x.n?(DHID?'•••••':x.q.toLocaleString(loc,{maximumFractionDigits:8}))+' '+x.c.k:t('No payment')}</div><div class="dbar"><i style="width:${T>0?(x.v/T*100).toFixed(1):0}%;background:${x.c.c}"></i></div></div><div class="ddv"><b>${x.n?dashM(x.v,'EUR'):'—'}</b><span class="mute sub">${x.n&&T>0?(x.v/T*100).toFixed(1).replace('.',loc==='fr-FR'?',':'.')+' %':'—'}</span></div></div>`).join('')}</div></div>${ok.length?'':'<p class="mute sub" style="margin:10px 0 0">No payment recorded yet.</p>'}`}
+function dashAct(){const e=$('dact');if(!e)return;const loc=lang()==='fr'?'fr-FR':'en',ev=[],cf=custFirst();
+ S.tx.forEach(x=>{const s=txSt(x);ev.push({d:x.date,ty:s==='failed'?'payment_failed':s==='confirmed'?'payment_confirmed':'payment_received',ti:s==='failed'?'Payment failed':s==='confirmed'?'Payment confirmed':'Payment received',de:x.no+' · '+dashM(x.ttc,x.cur)+' · '+(DHID?'•••':x.amt)+' '+x.coin,st:s})});
+ Object.keys(cf).forEach(k=>ev.push({d:cf[k].d,ty:'customer_new',ti:'New customer',de:cf[k].n,st:'new'}));
+ S.invoices.forEach(v=>{const d=Date.parse(v.date);if(!isNaN(d))ev.push({d,day:1,ty:'invoice_created',ti:'Invoice created',de:v.no+' · '+v.client,st:'created'})});
+ ev.sort((a,b)=>b.d-a.d);const E=ev.slice(0,8);
+ e.innerHTML=`<div class="row" style="align-items:center;justify-content:space-between"><h3 style="margin:0">Recent activity</h3><a class="btn ghost sm" href="#app-notifications">View full history</a></div><div style="margin-top:6px">${E.length?E.map(x=>{const d=ntD(x.ty);return `<div class="dar2"><span class="nic ${d[2]}">${ntSvg(d[1],16)}</span><div style="flex:1;min-width:0"><b>${t(x.ti)}</b><div class="mute sub" style="overflow-wrap:anywhere">${esc(x.de)}</div></div><div class="dar3">${stPill(x.st)}<span class="mute sub">${new Date(x.d).toLocaleString(loc,x.day?{dateStyle:'medium'}:{dateStyle:'medium',timeStyle:'short'})}</span></div></div>`}).join(''):'<p class="mute" style="margin:10px 0 0">Nothing yet.</p>'}</div>`}
 
 const RAMP={provider:(window.KASSA_CONFIG&&window.KASSA_CONFIG.rampProvider)||'',key:(window.KASSA_CONFIG&&window.KASSA_CONFIG.rampKey)||''};
 const acctMail=r=>String((r==='seller'?(S.prof&&S.prof.email):(S.cust&&S.cust.email))||'').toLowerCase();
@@ -2608,7 +2703,7 @@ function invoicesDrafts(p){
   <div style="margin-top:16px"><button class="btn" id="go">Create draft</button> <span id="err" class="bad"></span></div></div>`;
     $('go').onclick=()=>{const ht=parseFloat($('h').value);if(!$('c').value.trim()||!(ht>0))return $('err').textContent='Client and amount are required.';
       const no='KS-'+String(S.invoices.length+1).padStart(4,'0');
-      S.invoices.unshift({no,client:$('c').value.trim(),desc:$('ds').value.trim(),ht,vat:parseFloat($('v').value)||0,cur:$('u').value,date:new Date().toISOString().slice(0,10)});notify('invoice','New invoice draft created',S.invoices[0].no+' · '+S.invoices[0].client);save();invoices(p)}};
+      S.invoices.unshift({no,client:$('c').value.trim(),desc:$('ds').value.trim(),ht,vat:parseFloat($('v').value)||0,cur:$('u').value,date:new Date().toISOString().slice(0,10)});notify('invoice','New invoice draft created',S.invoices[0].no+' · '+S.invoices[0].client,'inv:'+S.invoices[0].no);save();invoices(p)}};
   p.querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{const v=S.invoices.find(x=>x.no===b.dataset.i);
     const t=`Invoice ${v.no} (${v.date})\nSeller: ${S.merchant||'-'}\nClient: ${v.client}\n${v.desc}\n${lang()==='fr'?'HT':'Excl. VAT'}: ${v.ht} ${v.cur}\n${lang()==='fr'?'TVA':'VAT'} ${v.vat}%\nTotal: ${(v.ht*(1+v.vat/100)).toFixed(2)} ${v.cur}\nStatus: draft, payment not verified`;
     (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>b.textContent='Copied').catch(()=>b.textContent='Copy failed')});
@@ -2929,13 +3024,14 @@ function kwServer(box,role){
     try{let res=await wfn('wallet-send',payload);
      for(let n=0;n<6&&res.status===202;n++){e.textContent=t('Network is slow, retrying safely…');await wsleep(4000);res=await wfn('wallet-send',payload)}
      const w=res.j.withdrawal;
-     if(w.status==='broadcast'){x.innerHTML=`<div class="note"><b class="good">${t('Sent.')}</b> ${t('Your transaction was broadcast to the network.')}<br><code class="addr" style="margin-top:6px">${esc(w.tx_hash||'')}</code><a href="${WEX[k]+encodeURIComponent(w.tx_hash||'')}" target="_blank" rel="noopener">↗ ${t('View on explorer')}</a></div>`;key=null;load();return}
-     if(w.status==='failed'){key=null;e.className='bad ks-e';e.textContent=t('The network refused this transaction. Nothing was sent.')+' '+(w.error?'('+w.error+')':'');go.disabled=false;return}
+     if(w.status==='broadcast'){x.innerHTML=`<div class="note"><b class="good">${t('Sent.')}</b> ${t('Your transaction was broadcast to the network.')}<br><code class="addr" style="margin-top:6px">${esc(w.tx_hash||'')}</code><a href="${WEX[k]+encodeURIComponent(w.tx_hash||'')}" target="_blank" rel="noopener">↗ ${t('View on explorer')}</a></div>`;notify('wallet','Funds sent',a+' '+k,'send:'+(w.tx_hash||key));key=null;load();return}
+     if(w.status==='failed'){notify('error','Send refused by the network',a+' '+k+(w.error?' · '+w.error:''),'sendfail:'+key);key=null;e.className='bad ks-e';e.textContent=t('The network refused this transaction. Nothing was sent.')+' '+(w.error?'('+w.error+')':'');go.disabled=false;return}
      e.className='bad ks-e';e.textContent=t('We could not confirm the broadcast. Do NOT send again: check your balance in a few minutes.');
     }catch(er){const keep=['network','in_progress','server_error','network_error_try_again'].includes(er.code);if(!keep)key=null;e.className='bad ks-e';e.textContent=werr(er.code);go.disabled=false}}};
   form()};
  load()}
 
+Object.assign(FR,{'Total received':'Montant total reçu','Wallet balance':'Solde total disponible','Confirmed payments':'Paiements confirmés','Pending payments':'Paiements en attente','Failed payments':'Paiements échoués','Customers':'Clients','Payments':'Paiements','Selected period':'Période sélectionnée','In period':'Sur la période','New in period':'Nouveaux sur la période','24 h':'24 h','Payments by cryptocurrency':'Répartition par cryptomonnaie','No payment':'Aucun paiement','Recent activity':'Activité récente','View full history':'Voir l’historique complet','Payment recorded (not yet verified)':'Paiement enregistré (pas encore vérifié)','Payment received':'Paiement reçu','Payment confirmed':'Paiement confirmé','Payment pending':'Paiement en attente','Payment failed':'Paiement échoué','New customer':'Nouveau client','Invoice created':'Facture créée','Invoice paid':'Facture payée','Account activity':'Activité du compte','Security alert':'Alerte de sécurité','Error':'Erreur','Confirmed':'Confirmé','Pending':'En attente','Failed':'Échoué','Created':'Créé','Funds sent':'Fonds envoyés','Send refused by the network':'Envoi refusé par le réseau','Action failed':'Action impossible','Please try again.':'Veuillez réessayer.','Delete':'Supprimer','Delete all':'Tout supprimer','Delete all notifications? This cannot be undone. Your transactions, invoices and other data will not be affected.':'Supprimer toutes les notifications ? Cette action est irréversible. Vos transactions, factures et autres données ne seront pas affectées.','Payments':'Paiements','Invoices':'Factures','Security':'Sécurité','Other events':'Autres événements','total':'au total','unread':'non lues','Loading…':'Chargement…','No notifications yet. Payments, customers, invoices and important account events will appear here.':'Aucune notification pour le moment. Les paiements, clients, factures et événements importants du compte apparaîtront ici.','No notifications in this category.':'Aucune notification dans cette catégorie.','Notifications are not set up yet: run the SQL migration (kassa_notifications.sql) in Supabase.':'Les notifications ne sont pas encore configurées : exécutez la migration SQL (kassa_notifications.sql) dans Supabase.','Notifications could not be loaded. Check your connection.':'Impossible de charger les notifications. Vérifiez votre connexion.','payment':'paiement','payments':'paiements'});
 route();barInit();barShow();pxStart();
 </script>
 </body>
