@@ -2906,8 +2906,8 @@ function kwWallet(box,role,w,done){const a=w.a;if(!a.XMR||!a.LBTC)return kwUpgra
  if($('kuse'))$('kuse').onclick=()=>{KWC.forEach(k=>S.wallets[k]=a[k]);save();$('kuse').textContent=t('Addresses updated');$('kuse').disabled=true};
  $('ksh').onclick=()=>{$('kph').innerHTML=`<label for="kpw">Password</label><div class="row" style="flex-wrap:nowrap"><input id="kpw" type="password" autocomplete="current-password"><button class="btn sm" id="kok" type="button" style="flex:none">Show</button></div><div id="kpe" class="bad" style="margin-top:6px"></div>`;
   $('kok').onclick=async()=>{try{const mn=await kwOpen(w,$('kpw').value);const xk=KW.xmr(mn);$('kph').innerHTML=`<ol class="kwseed">${mn.split(' ').map(x=>`<li>${x}</li>`).join('')}</ol><p class="mute">Monero private keys (to restore your Monero in an official Monero wallet)</p><code style="display:block;word-break:break-all;font-size:12px">Spend: ${xk.spend}</code><code style="display:block;word-break:break-all;font-size:12px;margin-top:6px">View: ${xk.view}</code><div style="margin-top:10px"><button class="btn ghost sm" id="khd" type="button">Hide</button></div>`;$('khd').onclick=()=>$('kph').innerHTML=''}catch(e){$('kpe').textContent=t('Wrong password.')}}};
- const kv={},tot=()=>{const el=$('kt');if(!el)return;let u=0;KWD.forEach(k=>{if(kv[k]&&kwP(k)&&kwP(k).usd)u+=kv[k]*kwP(k).usd});const eur=dc()==='EUR'&&FX;el.textContent=new Intl.NumberFormat(lang()==='fr'?'fr-FR':'en',{style:'currency',currency:eur?'EUR':'USD'}).format(u*(eur?FX:1))};
- KWD.forEach(async k=>{try{const v=await kwBal[k](a[k]),el=$('kb'+k);if(!el)return;kv[k]=v;const u=kwP(k)&&kwP(k).usd?' · $'+(v*kwP(k).usd).toFixed(2):'';el.textContent=(+v.toFixed(6))+' '+k+u;tot()}catch(e){const el=$('kb'+k);if(el)el.textContent='–'}});
+ const kv={},tot=()=>{const el=$('kt');if(!el)return;let u=0;KWD.forEach(k=>{if(kv[k]&&kwP(k)&&kwP(k).usd)u+=kv[k]*kwP(k).usd});const eur=dc()==='EUR'&&FX;if(dc()==='EUR'&&!FX){el.textContent='…';return}el.textContent=new Intl.NumberFormat(lang()==='fr'?'fr-FR':'en',{style:'currency',currency:eur?'EUR':'USD'}).format(u*(eur?FX:1))};
+ KWD.forEach(async k=>{try{const v=await kwBal[k](a[k]),el=$('kb'+k);if(!el)return;kv[k]=v;const px_=pxVal(k==='LBTC'?'BTC':k),u=px_?' · '+money(v*px_.v,px_.c):'';el.textContent=(+v.toFixed(6))+' '+k+u;tot()}catch(e){const el=$('kb'+k);if(el)el.textContent='–'}});
  const iv=setInterval(()=>{if(!document.body.contains(box))return clearInterval(iv);tot()},4000);tot();
  Promise.allSettled(KWD.map(k=>kwHist[k](a[k]))).then(r=>{const l=$('khl');if(!l)return;const tx=r.flatMap(x=>x.status==='fulfilled'?x.value:[]).sort((x,y)=>y.t-x.t).slice(0,25);
   l.className='';l.innerHTML=tx.length?tx.map(x=>`<div class="kwr">${lg(x.k,26)}<div class="ad"><b>${x.v>0?'Received':'Sent'}</b><code>${new Date(x.t).toLocaleString(lang()==='fr'?'fr-FR':'en')} · ${x.h.slice(0,10)}…</code></div><div class="bl ${x.v>0?'good':'bad'}">${x.v>0?'+':'−'}${+Math.abs(x.v).toFixed(6)} ${x.k}</div>${KWX[x.k]?`<a class="btn ghost sm" target="_blank" rel="noopener" href="${KWX[x.k]+x.h}">↗</a>`:''}</div>`).join(''):'<div class="mute">No transactions yet.</div>'})}
@@ -3005,49 +3005,247 @@ function pay(id){
   $('cs').onclick=()=>{rd();const m=$('cm');if(!pd.f.trim()||!pd.l.trim()||!/^\S+@\S+\.\S+$/.test(pd.e))return m.innerHTML='<span class="bad">First name, last name and a valid e-mail are required.</span>';if(!$('cc').checked)return m.innerHTML='<span class="bad">Please give your consent first.</span>';
     S.pending.push({id:uid(),link:id,first:pd.f.trim(),last:pd.l.trim(),email:pd.e.trim(),phone:pd.p.trim(),addr:pd.a.trim(),consent:Date.now(),dc:K.d&&!K.e1&&K.off?{code:K.d.code,id:K.d.id,off:K.off}:null});notify('customer','New customer details received',(pd.f.trim()+' '+pd.l.trim()).trim());save();m.innerHTML='<span class="good">Saved. Shared with the merchant only after payment validation.</span>'};
 }
-let coinTimer=null,cdays='1h',ccur='eur',cpts=[],cview=[0,0],sc=null;
-const CG={BTC:'bitcoin',ETH:'ethereum',SOL:'solana',HYPE:'hyperliquid',XMR:'monero',TRX:'tron'};
+let coinTimer=null,cdays='1h',cpts=[],cview=[0,0],sc=null,coinTok=0;
+/* ===== KASSA-MARKET v2 : couche de données crypto unique =====
+   Devise de référence = USD ; EUR = USD × FX (un seul taux pour tout le site).
+   Prix : CoinGecko (identifiants uniques) → CryptoCompare → Binance → DexScreener.
+   Historique : CryptoCompare → CoinGecko → Binance (MAX : CryptoCompare → Binance).
+   Aucune valeur n'est inventée : une donnée absente reste absente. */
+const LL=(en,fr)=>lang()==='fr'?fr:en;
+const CRY={
+ BTC:{id:'bitcoin',cc:'BTC',bn:'BTCUSDT'},
+ ETH:{id:'ethereum',cc:'ETH',bn:'ETHUSDT'},
+ SOL:{id:'solana',cc:'SOL',bn:'SOLUSDT'},
+ HYPE:{id:'hyperliquid',cc:'HYPE',bn:'HYPEUSDT',strict:1},
+ XMR:{id:'monero',cc:'XMR',bn:null},
+ TRX:{id:'tron',cc:'TRX',bn:'TRXUSDT'}
+};
+const CG=Object.fromEntries(Object.entries(CRY).map(([k,v])=>[k,v.id]));
+const mkSleep=ms=>new Promise(r=>setTimeout(r,ms));
+const NET={cool:{},fly:new Map()};
+const tmo=ms=>typeof AbortSignal!=='undefined'&&AbortSignal.timeout?AbortSignal.timeout(ms):undefined;
+const rateErr=()=>Object.assign(new Error('rate'),{code:'rate'});
+const once=(key,fn)=>{if(NET.fly.has(key))return NET.fly.get(key);const p=Promise.resolve().then(fn).finally(()=>NET.fly.delete(key));NET.fly.set(key,p);return p};
+const med=a=>{a=a.filter(x=>x>0&&isFinite(x)).sort((x,y)=>x-y);if(!a.length)return 0;const m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2};
+/* fetch fiable : timeout, nouvelle tentative sur erreur réseau/5xx, pause automatique (rate limit) sur 429 */
+async function nfetch(prov,url,o={}){
+ const to=o.timeout||10000,tries=o.tries||2;let last;
+ if(Date.now()<(NET.cool[prov]||0))throw rateErr();
+ for(let i=0;i<tries;i++){
+  let r;
+  try{r=await fetch(url,{signal:tmo(to)})}
+  catch(e){last=Object.assign(new Error('network'),{code:'network'});if(i<tries-1)await mkSleep(500*(i+1));continue}
+  if(r.status===429||r.status===418){const ra=+(r.headers&&r.headers.get&&r.headers.get('retry-after'));NET.cool[prov]=Date.now()+(ra>0?Math.min(ra,300)*1000:60000);throw rateErr()}
+  if(r.status>=500){last=Object.assign(new Error('http '+r.status),{code:'http',status:r.status});if(i<tries-1)await mkSleep(500*(i+1));continue}
+  if(!r.ok)throw Object.assign(new Error('http '+r.status),{code:'http',status:r.status});
+  try{return await r.json()}catch(e){throw Object.assign(new Error('json'),{code:'json'})}
+ }
+ throw last||new Error('network')
+}
+const cgf=(path,o)=>nfetch('cg','https://api.coingecko.com/api/v3'+path,o);
+async function ccf(path,o){const j=await nfetch('cc','https://min-api.cryptocompare.com/data'+path,o);
+ if(j&&j.Response==='Error'){if(/rate limit/i.test(j.Message||'')){NET.cool.cc=Date.now()+60000;throw rateErr()}throw Object.assign(new Error('cc'),{code:'cc'})}
+ return j}
+/* prix récent connu (référence de cohérence) */
+const fresh=(k,ms)=>{const p=PX[k];return p&&p.t&&p.usd>0&&Date.now()-p.t<ms?p.usd:0};
+/* contrôle croisé par adresse de contrat pour les actifs sensibles (HYPE) */
+async function confirmDX(k,usd){
+ for(const[ch,m]of DX){if(!m[k])continue;
+  try{const a=await nfetch('dx',`https://api.dexscreener.com/tokens/v1/${ch}/${m[k]}`,{tries:1});
+   const b=(Array.isArray(a)?a:[]).filter(p=>p.baseToken&&p.baseToken.address.toLowerCase()===m[k].toLowerCase()&&+p.priceUsd>0).sort((x,y)=>(y.liquidity?.usd||0)-(x.liquidity?.usd||0))[0];
+   if(b)return Math.abs(usd/+b.priceUsd-1)<=0.15}catch(e){}}
+ const r=fresh(k,10*60e3);return r?Math.abs(usd/r-1)<=0.2:false}
+/* un prix issu d'une source de secours (symbole) n'est accepté que s'il est cohérent */
+async function acceptPx(k,usd){
+ if(!(usd>0&&isFinite(usd)))return false;
+ const r=fresh(k,30*60e3);if(r&&Math.abs(usd/r-1)>0.35)return false;
+ if(CRY[k].strict)return confirmDX(k,usd);
+ return true}
+/* détails 24 h (hors prix) */
+const DET={};
+async function getDet(k){
+ const d=DET[k];if(d&&Date.now()-d.t<3e5)return d;
+ return once('d:'+k,async()=>{let err;
+  try{const a=await cgf(`/coins/markets?vs_currency=usd&ids=${CRY[k].id}&price_change_percentage=24h`);
+   const x=Array.isArray(a)&&a.find(y=>y.id===CRY[k].id);if(!x)throw new Error('empty');
+   return DET[k]={t:Date.now(),hi:x.high_24h>0?x.high_24h:null,lo:x.low_24h>0?x.low_24h:null,vol:x.total_volume>0?x.total_volume:null,mc:x.market_cap>0?x.market_cap:null,src:'CoinGecko'}}catch(e){err=e}
+  try{const j=await ccf(`/pricemultifull?fsyms=${CRY[k].cc}&tsyms=USD`),x=j.RAW&&j.RAW[CRY[k].cc]&&j.RAW[CRY[k].cc].USD;
+   if(!x||x.FROMSYMBOL!==CRY[k].cc||!(x.PRICE>0))throw new Error('empty');
+   const r=fresh(k,30*60e3);if(r&&Math.abs(x.PRICE/r-1)>0.35)throw new Error('mismatch');
+   return DET[k]={t:Date.now(),hi:x.HIGH24HOUR>0?x.HIGH24HOUR:null,lo:x.LOW24HOUR>0?x.LOW24HOUR:null,vol:x.VOLUME24HOURTO>0?x.VOLUME24HOURTO:null,mc:x.MKTCAP>0?x.MKTCAP:null,src:'CryptoCompare'}}catch(e){err=err||e}
+  if(d)return d;throw err||new Error('det')})}
+/* ---- historique ---- */
+const HR={
+ '1h':{e:'histominute',q:'limit=60',g:1,bn:['1m',60],ttl:6e4,min:10},
+ '1':{e:'histominute',q:'aggregate=5&limit=288',g:1,bn:['5m',288],ttl:12e4,min:50},
+ '7':{e:'histohour',q:'limit=168',g:7,bn:['1h',168],ttl:6e5,min:50},
+ '30':{e:'histohour',q:'limit=720',g:30,bn:['1h',720],ttl:18e5,min:100},
+ '365':{e:'histoday',q:'limit=365',g:365,bn:['1d',365],ttl:216e5,min:100},
+ 'max':{e:'histoday',q:'allData=true',g:0,bn:['1d',0],ttl:864e5,min:5}};
+const PL={'1h':'1H','1':'24H','7':'7D','30':'1M','365':'1Y','max':'MAX'};
+async function ccHist(k,r){
+ const H=HR[r],j=await ccf(`/v2/${H.e}?${H.q}&fsym=${CRY[k].cc}&tsym=USD`),a=j&&j.Data&&j.Data.Data;
+ if(!Array.isArray(a))throw Object.assign(new Error('cc'),{code:'cc'});
+ let b=a;if(r==='max'){const i=a.findIndex(x=>x.volumefrom>0||x.volumeto>0);if(i>0)b=a.slice(i)}
+ return b.filter(x=>x.close>0).map(x=>[x.time*1000,x.close])}
+async function cgHist(k,r){
+ const g=HR[r].g;if(!g)throw Object.assign(new Error('cg-max'),{code:'unsupported'});
+ const j=await cgf(`/coins/${CRY[k].id}/market_chart?vs_currency=usd&days=${g}`);
+ if(!j||!Array.isArray(j.prices))throw Object.assign(new Error('cg'),{code:'cg'});
+ return j.prices.filter(x=>x[1]>0)}
+async function bnHist(k,r){
+ const b=CRY[k].bn;if(!b)throw Object.assign(new Error('nopair'),{code:'unsupported'});
+ const[iv,n]=HR[r].bn,base=`https://api.binance.com/api/v3/klines?symbol=${b}&interval=${iv}`;
+ if(r!=='max'){const a=await nfetch('bn',`${base}&limit=${n}`);return a.map(x=>[x[0],+x[4]]).filter(x=>x[1]>0)}
+ let out=[],st=0;
+ for(let i=0;i<20;i++){const a=await nfetch('bn',`${base}&limit=1000&startTime=${st}`);if(!Array.isArray(a)||!a.length)break;out=out.concat(a.map(x=>[x[0],+x[4]]));if(a.length<1000)break;st=a[a.length-1][0]+1}
+ return out.filter(x=>x[1]>0)}
+function cleanHist(p,r){
+ const m=new Map();for(const x of p)if(x&&isFinite(x[0])&&x[1]>0&&isFinite(x[1]))m.set(x[0],x[1]);
+ let o=[...m.entries()].sort((a,b)=>a[0]-b[0]);
+ if(r==='1h'&&o.length){const e=o[o.length-1][0];o=o.filter(x=>x[0]>=e-36e5)}
+ return o}
+async function histOK(k,r,p){
+ const H=HR[r];if(!Array.isArray(p)||p.length<H.min)return false;
+ const last=p[p.length-1],lim=H.e==='histominute'?18e5:H.e==='histohour'?144e5:1728e5;
+ if(Date.now()-last[0]>lim)return false;
+ const ref=fresh(k,15*6e4);
+ if(ref)return Math.abs(last[1]/ref-1)<=0.25;
+ if(CRY[k].strict)return confirmDX(k,last[1]);
+ return true}
+const HC=new Map(),ssK=k=>'kassa_h2:'+k;
+const ssGet=k=>{try{const j=JSON.parse(sessionStorage.getItem(ssK(k))||'null');return j&&j.pts&&j.pts.length?j:null}catch(e){return null}};
+const ssSet=(k,o)=>{try{if(o.pts.length<=2500)sessionStorage.setItem(ssK(k),JSON.stringify(o))}catch(e){}};
+async function getHist(k,r,force){
+ const key=k+':'+r,H=HR[r];let h=HC.get(key);
+ if(!h&&!force){const s=ssGet(key);if(s){h=s;HC.set(key,s)}}
+ if(h&&!force&&Date.now()-h.t<H.ttl)return h;
+ return once('h:'+key,async()=>{
+  if(!fresh(k,15*6e4)&&PXBUSY)try{await PXBUSY}catch(e){}
+  const order=r==='max'?['cc','bn']:['cc','cg','bn'];let lastErr;
+  for(const s of order){
+   try{
+    let pts=s==='cc'?await ccHist(k,r):s==='cg'?await cgHist(k,r):await bnHist(k,r);
+    pts=cleanHist(pts,r);
+    if(!(await histOK(k,r,pts)))throw Object.assign(new Error('invalid'),{code:'invalid'});
+    const o={t:Date.now(),pts,src:{cc:'CryptoCompare',cg:'CoinGecko',bn:'Binance'}[s]};
+    HC.set(key,o);ssSet(key,o);return o
+   }catch(e){if(e.code!=='unsupported'||!lastErr)lastErr=e}}
+  if(h)return Object.assign({},h,{stale:true});
+  throw lastErr||new Error('hist')})}
+/* ---- outils graphique ---- */
+function lttb(d,n){const L=d.length;if(n>=L||n<3)return d;const o=[d[0]],bs=(L-2)/(n-2);let a=0;
+ for(let i=0;i<n-2;i++){
+  const rs=Math.floor(i*bs)+1,re=Math.floor((i+1)*bs)+1,ne=Math.min(Math.floor((i+2)*bs)+1,L);
+  let ax=0,ay=0,c=0;for(let j=re;j<ne;j++){ax+=d[j][0];ay+=d[j][1];c++}
+  if(c){ax/=c;ay/=c}else{ax=d[L-1][0];ay=d[L-1][1]}
+  let mx=-1,mi=rs;const px=d[a][0],py=d[a][1];
+  for(let j=rs;j<re;j++){const ar=Math.abs((px-ax)*(d[j][1]-py)-(px-d[j][0])*(ay-py));if(ar>mx){mx=ar;mi=j}}
+  o.push(d[mi]);a=mi}
+ o.push(d[L-1]);return o}
+function niceY(a,b,n){const sp=(b-a)||Math.abs(a)||1,raw=sp/n,p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p,st=(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p,o=[];
+ for(let i=Math.ceil(a/st-1e-9);i*st<=b+st*1e-9;i++)o.push(i*st);return{t:o,st}}
+const XF=[6e4,3e5,6e5,9e5,18e5,36e5,72e5,108e5,216e5,432e5,864e5,1728e5,6048e5,12096e5];
+function niceX(a,b,max){
+ const off=-new Date(a).getTimezoneOffset()*6e4;
+ for(const s of XF){if((b-a)/s<=max){const o=[];for(let t=Math.ceil((a+off)/s)*s-off;t<=b;t+=s)o.push(t);if(o.length)return{t:o,u:s<864e5?'h':'d'}}}
+ for(const[u,n]of[['m',1],['m',3],['m',6],['y',1],['y',2],['y',5],['y',10]]){
+  const o=[],d=new Date(a);d.setHours(0,0,0,0);d.setDate(1);if(u==='y')d.setMonth(0);
+  if(d.getTime()<a){u==='m'?d.setMonth(d.getMonth()+1):d.setFullYear(d.getFullYear()+1)}
+  if(u==='m')while(d.getMonth()%n)d.setMonth(d.getMonth()+1);else while(d.getFullYear()%n)d.setFullYear(d.getFullYear()+1);
+  while(d.getTime()<=b){o.push(d.getTime());u==='m'?d.setMonth(d.getMonth()+n):d.setFullYear(d.getFullYear()+n)}
+  if(o.length<=max&&o.length>=1)return{t:o,u}}
+ return{t:[a,b],u:'d'}}
+
 function coinPage(k){
   const c=COINS.find(x=>x.k===k.toUpperCase());if(!c)return home();
-  ccur=dc().toLowerCase();const id=CG[c.k],here=location.hash,fm=n=>typeof n==='number'?money(n,ccur.toUpperCase()):'—';
+  const K=c.k,here=location.hash,my0=++coinTok;
   root.innerHTML=`<div class="top"><a class="logo" href="#home">KASSA</a></div>
   <div class="sec" style="padding-top:8px;max-width:760px"><a class="btn ghost sm" href="${lastNonCoin}">← Back</a>
   <div style="display:flex;gap:12px;align-items:center;margin:14px 0">${dot(c).replace('margin-bottom:10px','')}<h1>${c.n} <span class="mute" style="font-size:18px">${c.k}</span></h1></div>
   <div class="card"><div style="font-size:34px;font-weight:700;letter-spacing:-.02em"><span id="px">…</span> <span id="pu" class="mute" style="font-size:20px"></span></div><div id="chg" style="font-weight:600"></div><div id="sts" class="stats"></div>
-  <div class="coinbtns">${[['1H','1h'],['24H',1],['7D',7],['1M',30],['1Y',365]].map(q=>`<button data-d="${q[1]}" class="${q[1]===cdays?'on':''}">${q[0]}</button>`).join('')}</div>
-  <div id="ch"></div><div id="st" class="mute" style="font-size:12px;margin-top:8px"></div></div></div>`;
-  const fail=m=>{if(location.hash!==here)return;$('st').textContent=m||'Market data is temporarily unavailable. Please try again in a moment.'};
-  const api=async p=>{const r=await fetch('https://api.coingecko.com/api/v3'+p);if(!r.ok)throw new Error('http');return r.json()};
-  const cc=async p=>{const r=await fetch('https://min-api.cryptocompare.com/data'+p,{signal:AbortSignal.timeout(10000)});if(!r.ok)throw new Error('http');const j=await r.json();if(j.Response==='Error')throw new Error('cc');return j};
-  const getStatsOld=async()=>{{
-    const j=await cc(`/pricemultifull?fsyms=${c.k}&tsyms=EUR,USD`),R=j.RAW[c.k];if(!R)throw new Error('cc');
-    return ['EUR','USD'].map(v=>{const x=R[v];return{current_price:x.PRICE,price_change_percentage_24h:x.CHANGEPCT24HOUR,high_24h:x.HIGH24HOUR,low_24h:x.LOW24HOUR,total_volume:x.VOLUME24HOURTO,last_updated:new Date(x.LASTUPDATE*1000).toISOString()}})}};
-  const getPtsOld=async()=>{{
-    const q={'1h':'histominute?limit=60','1':'histominute?aggregate=5&limit=288','7':'histohour?limit=168','30':'histohour?limit=720','365':'histoday?limit=365','max':'histoday?allData=true'}[String(cdays)];
-    const j=await cc(`/v2/${q}&fsym=${c.k}&tsym=${ccur.toUpperCase()}`);return j.Data.Data.filter(x=>x.close>0).map(x=>[x.time*1000,x.close])}};
-  const getStats=async()=>{try{return await getStatsOld()}catch(_){return await Promise.all(['eur','usd'].map(v=>api(`/coins/markets?vs_currency=${v}&ids=${id}`).then(a=>{if(!a[0])throw new Error('empty');return a[0]})))}};
-  const getPts=async()=>{if(cdays==='1h'){try{const p=await getPtsOld();if(p.length>10)return p}catch(_){}}
-    try{const r=await api(`/coins/${id}/market_chart?vs_currency=${ccur}&days=${cdays==='1h'?1:cdays}`);if(r.prices&&r.prices.length)return r.prices}catch(_){}return getPtsOld()};
-  const stats=async()=>{try{let[e,u]=await getStats();const A=dc(),B=A==='EUR'?'USD':'EUR';if(A==='USD')[e,u]=[u,e];if(location.hash!==here||!e)return;
-    if(!PX[c.k]){$('px').textContent=money(e.current_price,A);$('pu').textContent=money(u.current_price,B)}const ch=e.price_change_percentage_24h;if(!PX[c.k])$('chg').innerHTML=typeof ch==='number'?`<span class="${ch>=0?'up':'down'}">${ch>=0?'+':''}${ch.toFixed(2)}% (24h)</span>`:'';
-    const b=(l,a,z)=>`<div class="card stat"><span class="mute sub">${l}</span><b style="font-size:16px">${a}</b><span class="mute sub">${z}</span></div>`,M=(n,v)=>money(n,v);
-    $('sts').innerHTML=b('24h high',M(e.high_24h,A),M(u.high_24h,B))+b('24h low',M(e.low_24h,A),M(u.low_24h,B))+b('24h volume',M(e.total_volume,A),M(u.total_volume,B));
-    $('st').textContent=''}catch(x){fail()}};
-  const build=()=>{$('ch').innerHTML=`<svg id="sv" viewBox="0 0 640 240" style="width:100%;touch-action:none;cursor:crosshair;display:block"><path id="ar" opacity=".08"/><path id="ln" fill="none" stroke-width="2" stroke-linejoin="round"/><g id="hv" style="display:none"><line id="vl" y1="0" y2="240" stroke="#999"/><circle id="dt" r="4" fill="#0f1b3d"/></g></svg><div id="tip" style="font-size:13px;min-height:20px;font-weight:600"></div><div id="rg" class="mute sub" style="display:flex;justify-content:space-between"></div>`;
-    const s=$('sv'),fx=e=>{const r=s.getBoundingClientRect();return(e.clientX-r.left)/r.width};let dr=null;
-    s.onwheel=e=>{e.preventDefault();const f=fx(e),[a,z]=cview,n=z-a,nn=Math.min(cpts.length-1,Math.max(8,Math.round(n*(e.deltaY<0?.8:1.25))));let na=Math.round(a+n*f-nn*f);na=Math.max(0,Math.min(cpts.length-1-nn,na));cview=[na,na+nn];render()};
-    s.onpointerdown=e=>{dr={x:e.clientX,v:cview.slice()};s.setPointerCapture(e.pointerId)};s.onpointerup=()=>dr=null;
-    s.onpointermove=e=>{const f=fx(e),r=s.getBoundingClientRect();if(dr){const n=dr.v[1]-dr.v[0],na=Math.max(0,Math.min(cpts.length-1-n,dr.v[0]-Math.round((e.clientX-dr.x)/r.width*n)));cview=[na,na+n];render();return}
-      if(!sc)return;const q=sc.d[Math.max(0,Math.min(sc.d.length-1,Math.round(f*(sc.d.length-1))))],x=sc.sx(q[0]);$('hv').style.display='';$('vl').setAttribute('x1',x);$('vl').setAttribute('x2',x);$('dt').setAttribute('cx',x);$('dt').setAttribute('cy',sc.sy(q[1]));$('tip').textContent=new Date(q[0]).toLocaleString()+' · '+fm(q[1])};
-    s.onpointerleave=()=>{$('hv').style.display='none'};render()};
-  const render=()=>{if(!cpts.length||!$('ln'))return;const sl=cpts.slice(cview[0],cview[1]+1),st=Math.max(1,Math.floor(sl.length/500)),d=sl.filter((_,i)=>i%st===0),W=640,H=240,P=6,xs=d.map(p=>p[0]),ys=d.map(p=>p[1]),x0=xs[0],x1=xs[xs.length-1],y0=Math.min(...ys),y1=Math.max(...ys),sx=t=>P+(t-x0)/((x1-x0)||1)*(W-2*P),sy=v=>H-P-(v-y0)/((y1-y0)||1)*(H-2*P);
-    const ln=d.map((p,i)=>(i?'L':'M')+sx(p[0]).toFixed(1)+' '+sy(p[1]).toFixed(1)).join(''),col=ys[ys.length-1]>=ys[0]?'#1f9d63':'#c0392b';sc={d,sx,sy};
-    $('ln').setAttribute('d',ln);$('ln').setAttribute('stroke',col);$('ar').setAttribute('d',ln+`L${sx(x1)} ${H}L${sx(x0)} ${H}Z`);$('ar').setAttribute('fill',col);$('rg').innerHTML=`<span>Low ${fm(y0)}</span><span>${new Date(x0).toLocaleDateString()} → ${new Date(x1).toLocaleDateString()}</span><span>High ${fm(y1)}</span>`};
-  const chart=async()=>{try{let pts=await getPts();if(location.hash!==here||!pts.length)return;
-    if(cdays==='1h'){const e=pts[pts.length-1][0];pts=pts.filter(p=>p[0]>=e-3600000)}const lp=PX[c.k];if(lp&&(ccur==='usd'||FX))pts.push([Date.now(),ccur==='usd'?lp.usd:lp.usd*FX]);cpts=pts;cview=[0,pts.length-1];build()}catch(e){fail()}};
-  root.querySelectorAll('button[data-d]').forEach(b=>b.onclick=()=>{cdays=b.dataset.d==='max'||b.dataset.d==='1h'?b.dataset.d:+b.dataset.d;root.querySelectorAll('button[data-d]').forEach(x=>x.classList.toggle('on',x===b));chart()});
-  root.querySelectorAll('button[data-c]').forEach(b=>b.onclick=()=>{ccur=b.dataset.c;root.querySelectorAll('button[data-c]').forEach(x=>x.classList.toggle('on',x===b));chart()});
-  coinLive();stats();chart();let n=0;coinTimer=setInterval(()=>{if(document.hidden)return;stats();if(cview[0]===0&&cview[1]===cpts.length-1)chart()},60000);
+  <div class="coinbtns" role="group" aria-label="Period">${Object.keys(PL).map(d=>`<button type="button" data-d="${d}" aria-pressed="${d===cdays}" class="${d===cdays?'on':''}">${PL[d]}</button>`).join('')}</div>
+  <div id="tip" style="font-size:14px;font-weight:600;min-height:22px"></div>
+  <div id="cw" style="position:relative;touch-action:pan-y;-webkit-user-select:none;user-select:none"><div id="ch" style="min-height:250px"></div><div id="tp" style="display:none;position:absolute;top:4px;left:0;pointer-events:none;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12.5px;line-height:1.4;box-shadow:0 4px 14px rgba(0,0,0,.12);white-space:nowrap;z-index:2"></div></div>
+  <div id="rg" class="mute sub" style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"></div><div id="st" class="mute" style="font-size:12px;margin-top:8px"></div></div></div>`;
+  const alive=()=>location.hash===here&&!!$('px')&&coinTok===my0;
+  const A=()=>dc(),B=()=>dc()==='EUR'?'USD':'EUR',cvt=(u,cur)=>typeof u==='number'&&u>0?(cur==='EUR'?(FX?u*FX:null):u):null;
+  const fm=(u,cur)=>{const v=cvt(u,cur);return v==null?'—':money(v,cur)};
+  let detState='load',cur=null,base=[],drag=null,loading=false,errMsg='',reqId=0;
+  const gran=()=>cdays==='365'||cdays==='max'?'d':'h';
+  const locl=()=>lang()==='fr'?'fr-FR':'en';
+  const dfmt=(t,full)=>new Date(t).toLocaleString(locl(),full?{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}:{day:'numeric',month:'short',year:'numeric'});
+  const paintStats=()=>{const p=PX[K],d=DET[K]||{},a=A(),b=B();
+   const it=[[LL('24h high','Plus haut 24 h'),d.hi],[LL('24h low','Plus bas 24 h'),d.lo],[LL('24h volume','Volume 24 h'),(p&&p.vol)||d.vol],[LL('Market cap','Capitalisation'),(p&&p.mc)||d.mc]];
+   $('sts').innerHTML=it.map(([l,u])=>{const ok=typeof u==='number'&&u>0&&cvt(u,a)!=null;return `<div class="card stat"><span class="mute sub">${l}</span><b style="font-size:16px">${ok?fm(u,a):detState==='load'&&!p?'…':'—'}</b><span class="mute sub">${ok?fm(u,b):(detState==='load'?'':LL('Unavailable','Indisponible'))}</span></div>`}).join('')};
+  const loadDet=async()=>{try{await getDet(K);detState='ok'}catch(e){detState=DET[K]?'ok':'fail'}if(alive())paintStats()};
+  const paintMeta=()=>{
+   if(!alive())return;
+   const v=cpts.slice(cview[0],cview[1]+1);
+   if(v.length>1&&!errMsg){const pc=(v[v.length-1][1]/v[0][1]-1)*100;$('tip').innerHTML=`<span class="${pc>=0?'up':'down'}">${pc>=0?'+':''}${pc.toFixed(2)}%</span> <span class="mute" style="font-weight:500">${PL[cdays]}</span>`}else if(!loading)$('tip').innerHTML='';
+   const p=PX[K],parts=[];
+   if(!p&&PXPOLLED)parts.push(LL('Market data is temporarily unavailable. Please try again in a moment.','Les données de marché sont momentanément indisponibles. Réessayez dans un instant.'));
+   if(p){parts.push(LL('Price: ','Prix : ')+p.src+' · '+new Date(p.t).toLocaleTimeString(locl(),{hour:'2-digit',minute:'2-digit',second:'2-digit'}));
+    if(Date.now()-p.t>18e4)parts.push('⚠ '+LL('Cached price, refreshing…','Prix en cache, actualisation en cours…'))}
+   if(cur)parts.push(LL('History: ','Historique : ')+cur.src+(cur.stale?' ⚠ '+LL('(cached, source unavailable)','(en cache, source indisponible)'):''));
+   if(dc()==='EUR'&&FX)parts.push('EUR = USD × '+FX.toFixed(4));
+   parts.push(LL('Wheel to zoom, drag to pan, double-click to reset.','Molette pour zoomer, glisser pour naviguer, double-clic pour réinitialiser.'));
+   $('st').textContent=parts.join(' · ')};
+  const render=()=>{
+   const box=$('ch');if(!box||!alive()||!cpts.length)return;
+   const W=Math.max(280,Math.round(box.clientWidth||640)),mob=W<520,H=mob?250:310,mr=mob?60:78,ml=4,mt=10,mb=24,pw=W-ml-mr,ph=H-mt-mb,a=A(),f=u=>a==='EUR'?(FX?u*FX:NaN):u;
+   const raw=cpts.slice(cview[0],cview[1]+1).map(p=>[p[0],f(p[1])]).filter(p=>isFinite(p[1]));
+   if(raw.length<2){box.innerHTML=`<div class="mute" style="min-height:250px;display:flex;align-items:center;justify-content:center;text-align:center">${LL('EUR/USD rate unavailable for now.','Taux EUR/USD momentanément indisponible.')}</div>`;sc=null;return}
+   const d=lttb(raw,Math.min(800,Math.max(80,Math.floor(pw*1.5)))),x0=d[0][0],x1=d[d.length-1][0],ys=d.map(p=>p[1]);
+   let y0=Math.min(...ys),y1=Math.max(...ys);const pad=(y1-y0)*.06||y0*.01||1,lo=y0-pad,hi=y1+pad;
+   const sx=t=>ml+(t-x0)/((x1-x0)||1)*pw,sy=v=>mt+ph-(v-lo)/((hi-lo)||1)*ph,col=ys[ys.length-1]>=ys[0]?'#1f9d63':'#c0392b';
+   const yt=niceY(lo,hi,mob?4:5),dig=Math.min(8,Math.max(0,-Math.floor(Math.log10(yt.st)+1e-9))),nf=new Intl.NumberFormat(locl(),{style:'currency',currency:a,minimumFractionDigits:dig,maximumFractionDigits:dig});
+   const xt=niceX(x0,x1,mob?4:6),span=x1-x0,tf=new Intl.DateTimeFormat(locl(),xt.u==='h'?{hour:'2-digit',minute:'2-digit'}:xt.u==='d'?(span>2*864e5&&span<400*864e5?{day:'numeric',month:'short'}:{month:'short',year:'2-digit'}):xt.u==='m'?{month:'short',year:'2-digit'}:{year:'numeric'});
+   const ln=d.map((p,i)=>(i?'L':'M')+sx(p[0]).toFixed(1)+' '+sy(p[1]).toFixed(1)).join(''),last=d[d.length-1],ly=sy(last[1]);
+   let g='';
+   yt.t.forEach(v=>{const y=sy(v);if(y<mt-1||y>mt+ph+1)return;g+=`<line x1="${ml}" x2="${ml+pw}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" style="stroke:var(--line)" stroke-width="1"/><text x="${ml+pw+6}" y="${(y+4).toFixed(1)}" font-size="11" style="fill:var(--mute)">${nf.format(v)}</text>`});
+   xt.t.forEach(t=>{const x=sx(t);if(x<ml||x>ml+pw)return;const an=x<ml+22?'start':x>ml+pw-22?'end':'middle';g+=`<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${mt+ph}" y2="${mt+ph+4}" style="stroke:var(--line)"/><text x="${x.toFixed(1)}" y="${H-6}" font-size="11" text-anchor="${an}" style="fill:var(--mute)">${tf.format(t)}</text>`});
+   box.style.opacity=loading?.55:1;
+   box.innerHTML=`<svg id="sv" viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="${esc(c.n)} ${LL('price chart','graphique du cours')} ${PL[cdays]}" style="display:block;cursor:crosshair"><defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".22"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>${g}<path d="${ln}L${sx(x1).toFixed(1)} ${mt+ph}L${sx(x0).toFixed(1)} ${mt+ph}Z" fill="url(#ag)"/><path d="${ln}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><line x1="${ml}" x2="${ml+pw}" y1="${ly.toFixed(1)}" y2="${ly.toFixed(1)}" stroke="${col}" stroke-dasharray="2 3" opacity=".5"/><g id="hv" style="display:none"><line id="vl" y1="${mt}" y2="${mt+ph}" style="stroke:var(--mute)" stroke-dasharray="3 3"/><circle id="dt" r="4.5" fill="${col}" stroke="#fff" stroke-width="2"/></g></svg>`;
+   sc={d,sx,sy,x0,x1,ml,pw,W,H,mt,ph,a};
+   const intr=gran()==='h',rf=t=>intr?dfmt(t,1):dfmt(t);
+   $('rg').innerHTML=`<span>${LL('Low','Bas')} ${money(y0,a)}</span><span>${rf(x0)} → ${rf(x1)}</span><span>${LL('High','Haut')} ${money(y1,a)}</span>`;
+   paintMeta()};
+  const hide=()=>{const h=$('hv');if(h)h.style.display='none';$('tp').style.display='none'};
+  const nearest=e=>{if(!sc)return null;const r=$('ch').getBoundingClientRect();if(!r.width)return null;
+   const px=Math.min(sc.ml+sc.pw,Math.max(sc.ml,(e.clientX-r.left)*(sc.W/r.width))),t=sc.x0+(px-sc.ml)/sc.pw*(sc.x1-sc.x0),dd=sc.d;
+   let lo=0,hi=dd.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(dd[m][0]<t)lo=m;else hi=m}
+   return{q:Math.abs(dd[lo][0]-t)<=Math.abs(dd[hi][0]-t)?dd[lo]:dd[hi],f:(px-sc.ml)/sc.pw}};
+  const hover=e=>{const n=nearest(e);if(!n||!$('vl'))return;const q=n.q,x=sc.sx(q[0]),y=sc.sy(q[1]),first=sc.d[0][1],pc=(q[1]/first-1)*100,live=Date.now()-q[0]<9e5;
+   $('hv').style.display='';$('vl').setAttribute('x1',x);$('vl').setAttribute('x2',x);$('dt').setAttribute('cx',x);$('dt').setAttribute('cy',y);
+   const tp=$('tp'),a=sc.a,v=q[1],dg=Math.abs(v)>=1?2:Math.abs(v)>=.01?4:6;
+   tp.innerHTML=`<div class="mute">${dfmt(q[0],gran()==='h'||live)}</div><b>${new Intl.NumberFormat(locl(),{style:'currency',currency:a,minimumFractionDigits:dg,maximumFractionDigits:dg}).format(v)}</b> <span class="${pc>=0?'up':'down'}">${pc>=0?'+':''}${pc.toFixed(2)}%</span>`;
+   tp.style.display='';const cw=$('cw').clientWidth,tw=tp.offsetWidth,px=x*($('ch').clientWidth/sc.W||1);tp.style.left=Math.max(0,Math.min(cw-tw,px+tw+14>cw?px-tw-12:px+12))+'px'};
+  const setupEvents=()=>{const cw=$('cw'),n=()=>cpts.length;
+   cw.addEventListener('pointermove',e=>{if(drag){const r=$('ch').getBoundingClientRect(),w=drag.v[1]-drag.v[0],na=Math.max(0,Math.min(n()-1-w,drag.v[0]-Math.round((e.clientX-drag.x)/r.width*w)));cview=[na,na+w];hide();render();return}hover(e)});
+   cw.addEventListener('pointerleave',hide);
+   cw.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button===0&&cview[1]-cview[0]<n()-1){drag={x:e.clientX,v:cview.slice()};try{cw.setPointerCapture(e.pointerId)}catch(_){}}});
+   const up=()=>{drag=null};cw.addEventListener('pointerup',up);cw.addEventListener('pointercancel',up);
+   cw.addEventListener('wheel',e=>{if(!n())return;e.preventDefault();const nn0=nearest(e),f=nn0?nn0.f:.5,[a,z]=cview,w=z-a,nw=Math.min(n()-1,Math.max(8,Math.round(w*(e.deltaY<0?.8:1.25))));let na=Math.round(a+w*f-nw*f);na=Math.max(0,Math.min(n()-1-nw,na));cview=[na,na+nw];hide();render()},{passive:false});
+   cw.addEventListener('dblclick',()=>{cview=[0,n()-1];render()});
+   if(typeof ResizeObserver!=='undefined'){let raf=0;const ro=new ResizeObserver(()=>{if(!alive()){ro.disconnect();return}cancelAnimationFrame(raf);raf=requestAnimationFrame(render)});ro.observe(cw)}};
+  /* points = historique réel + dernier prix réel affiché dans l'en-tête (même source que tout le site) */
+  const rebuild=keep=>{if(!base.length)return;const p=PX[K],l=base[base.length-1],live=p&&p.usd>0&&Date.now()-p.t<6e5&&p.t>l[0]&&Math.abs(p.usd/l[1]-1)<.35?[[p.t,p.usd]]:[],full=!cpts.length||(cview[0]===0&&cview[1]>=cpts.length-1);
+   cpts=base.concat(live);if(!keep||full)cview=[0,cpts.length-1];else cview[1]=Math.min(cview[1],cpts.length-1);render()};
+  const setLoading=v=>{loading=v;const b=$('ch');if(b&&cpts.length)b.style.opacity=v?.55:1;if(v&&!cpts.length&&b)b.innerHTML=`<div class="mute" style="min-height:250px;display:flex;align-items:center;justify-content:center">${LL('Loading…','Chargement…')}</div>`;if(v)$('tip').textContent=LL('Loading…','Chargement…')};
+  const showErr=e=>{base=[];cpts=[];sc=null;errMsg=1;
+   const m=e&&e.code==='rate'?LL('Request limit reached. Please try again in a moment.','Limite de requêtes atteinte. Réessayez dans un instant.'):cdays==='max'?LL('The full price history is temporarily unavailable.','L’historique complet est momentanément indisponible.'):LL('Historical data is temporarily unavailable for this period.','Les données historiques sont momentanément indisponibles pour cette période.');
+   $('ch').style.opacity=1;$('ch').innerHTML=`<div style="min-height:250px;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;text-align:center"><span class="mute">${m}</span><button class="btn ghost sm" type="button" id="rt">${LL('Retry','Réessayer')}</button></div>`;
+   $('rg').innerHTML='';$('tip').innerHTML='';$('rt').onclick=()=>chart(true);paintMeta()};
+  const chart=async force=>{
+   const my=++reqId;errMsg='';setLoading(true);
+   try{const h=await getHist(K,cdays,force);if(reqId!==my||!alive())return;cur=h;base=h.pts;loading=false;rebuild(false)}
+   catch(e){if(reqId!==my||!alive())return;loading=false;showErr(e)}};
+  root.querySelectorAll('button[data-d]').forEach(b=>b.onclick=()=>{cdays=b.dataset.d;root.querySelectorAll('button[data-d]').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)});chart()});
+  window.coinRefresh=()=>{if(!alive())return;paintStats();if(base.length&&!loading)rebuild(true);else paintMeta()};
+  setupEvents();paintStats();coinLive();
+  loadDet();chart();
+  coinTimer=setInterval(()=>{if(document.hidden||location.hash!==here)return;loadDet();if(cview[0]===0&&cview[1]>=cpts.length-1&&!loading)chart()},60000);
 }
 /*KASSA-ADD*/
 const FR={'Get started as a seller':'Commencer en tant que vendeur','Get started as a customer':'Commencer en tant que client','Accept crypto payments. Simply.':'Acceptez les paiements crypto. Simplement.','Live price →':'Cours en direct →','For sellers':'Pour les vendeurs','For customers':'Pour les clients','Get paid, stay compliant':'Encaissez en restant conforme','Start selling':'Commencer à vendre','Create my account':'Créer mon compte','How KASSA works':'Comment fonctionne KASSA','1. Add your addresses':'1. Ajoutez vos adresses','2. Create a payment link':'2. Créez un lien de paiement','3. Get paid and invoice':'3. Encaissez et facturez','Security':'Sécurité','FAQ':'FAQ','Does KASSA hold my funds?':'KASSA conserve-t-il mes fonds ?','Which coins are supported?':'Quelles cryptos sont supportées ?','Bitcoin, Ethereum, Solana, Hyperliquid, Monero and Tron.':'Bitcoin, Ethereum, Solana, Hyperliquid, Monero et Tron.','Dashboard':'Tableau de bord','Payment Links':'Liens de paiement','Transactions':'Transactions','Customers':'Clients','Discounts':'Réductions','Invoices':'Factures','Receipts':'Reçus','Wallets':'Portefeuilles','Crypto Markets':'Marchés crypto','Settings':'Paramètres','My Wallet':'Mon portefeuille','My Payments':'Mes paiements','← Home':'← Accueil','Create your seller account':'Créer votre compte vendeur','Create your customer account':'Créer votre compte client','Business name':'Nom de l’entreprise','E-mail':'E-mail','First name':'Prénom','Last name':'Nom','Phone number':'Numéro de téléphone','Create account':'Créer le compte','Privacy policy':'Politique de confidentialité','Create Payment Link':'Créer un lien de paiement','Generate link':'Générer le lien','Save':'Enregistrer','Saved':'Enregistré','Delete':'Supprimer','Active':'Actif','Disabled':'Désactivé','Name':'Nom','Code':'Code','Status':'Statut','Amount':'Montant','Currency':'Devise','Coins':'Cryptos','Accepted coins':'Cryptos acceptées','Pay with':'Payer avec','Customer information':'Informations client','Phone (optional)':'Téléphone (facultatif)','Save my details':'Enregistrer mes informations','Awaiting payment':'En attente de paiement','Send to this address':'Envoyer à cette adresse','Link unavailable':'Lien indisponible','Record a payment':'Enregistrer un paiement','Save and generate documents':'Enregistrer et générer les documents','Wallets configured':'Portefeuilles configurés','Payments received':'Paiements reçus','Not provided':'Non renseigné','Invoice':'Facture','Receipt':'Reçu','View':'Voir','Nothing yet.':'Rien pour le moment.','Create discount':'Créer une réduction','No discounts yet.':'Aucune réduction pour le moment.','Discount name':'Nom de la promotion','Promo code':'Code promotionnel','Type':'Type','Percentage':'Pourcentage','Fixed amount':'Montant fixe','Value':'Valeur','Start date':'Date de début','Expiry date':'Date d’expiration','Max. uses':'Utilisations max.','Minimum order (optional)':'Commande minimum (facultatif)','Applies to':'S’applique à','Whole catalogue':'Tout le catalogue','Toggle':'Activer/Désactiver','Uses':'Utilisations','Discount':'Réduction','Valid':'Validité','Apply':'Appliquer','Subtotal':'Sous-total','To pay in crypto':'À payer en crypto','Invalid code.':'Code invalide.','This code has expired.':'Ce code a expiré.','This code is not valid yet.':'Ce code n’est pas encore valide.','This code has reached its usage limit.':'Ce code a atteint sa limite d’utilisation.','This code does not apply to this item.':'Ce code ne s’applique pas à cet article.','Balance':'Solde','History':'Historique','Send invoice by email':'Envoyer la facture par e-mail','Send receipt by email':'Envoyer le reçu par e-mail','Preview':'Aperçu','Recipient':'Destinataire','E-mail delivery':'Envoi d’e-mails','Send documents automatically after each recorded payment':'Envoyer automatiquement les documents après chaque paiement enregistré','Language':'Langue','Total balance':'Solde total','Transaction history':'Historique des transactions','Sent':'Envoyé','No transactions yet.':'Aucune transaction pour l’instant.','Add the missing addresses to complete your wallet.':'Ajoutez les adresses manquantes pour compléter votre wallet.','Update my wallet':'Mettre à jour mon wallet','Monero private keys (to restore your Monero in an official Monero wallet)':'Clés privées Monero (pour restaurer votre Monero dans un wallet Monero officiel)','Your KASSA wallet':'Votre wallet KASSA','Create a wallet in seconds. Your keys stay on this device: KASSA never sees them.':'Créez un wallet en quelques secondes. Vos clés restent sur cet appareil : KASSA ne les voit jamais.','Password (10 characters minimum)':'Mot de passe (10 caractères minimum)','Recovery phrase (12 words)':'Phrase de récupération (12 mots)','Create my wallet':'Créer mon wallet','Import a recovery phrase':'Importer une phrase de récupération','Import':'Importer','Password too short.':'Mot de passe trop court.','Invalid recovery phrase.':'Phrase de récupération invalide.','Write down these 12 words':'Notez ces 12 mots','Anyone with these words controls your funds. If you lose them, nobody can recover your funds.':'Toute personne ayant ces mots contrôle vos fonds. Si vous les perdez, personne ne pourra les récupérer.','I have saved my recovery phrase':'J’ai sauvegardé ma phrase de récupération','Continue':'Continuer','Add funds':'Ajouter des fonds','Withdraw':'Retirer','Show recovery phrase':'Afficher la phrase de récupération','Hide':'Masquer','Show':'Afficher','Wrong password.':'Mot de passe incorrect.','Use these addresses to receive payments':'Utiliser ces adresses pour recevoir mes paiements','Addresses updated':'Adresses mises à jour','Copy':'Copier','Cancel':'Annuler','Home':'Accueil','Total value':'Valeur totale','Crypto Markets ':'Marchés crypto'};
@@ -3116,7 +3314,9 @@ const verifiedPage=ok=>shell(ok?`<h2>E-mail verified</h2><p class="mute">Your ad
 {const hp=new URLSearchParams(location.hash.slice(1));if(hp.get('access_token')&&hp.get('type')==='signup')history.replaceState(null,'','#verified');else if(hp.get('error_code'))history.replaceState(null,'','#verified-error')}
 
 /*KASSA-LIVE*/
-let PX={},FX=0,PXT=0;
+let PX={},FX=0,PXT=0,PXFAIL=false,PXPOLLED=false,PXBUSY=null;
+/* dernier cours réel connu (cache local, jamais une valeur inventée) : évite les écrans vides au rechargement */
+try{const j=JSON.parse(localStorage.getItem('kassa_px_v2')||'null');if(j&&j.t&&Date.now()-j.t<864e5&&j.fx>0){FX=j.fx;PXT=j.t;for(const k in CRY){const p=j.px&&j.px[k];if(p&&p.usd>0&&p.id===CRY[k].id)PX[k]=p}}}catch(e){}
 const dc=()=>lang()==='fr'?'EUR':'USD';
 function profile(p){const cu=S.role==='customer',c=cu?S.cust:(S.prof=S.prof||{}),f=(id,l,v,ty,ac)=>`<label for="${id}">${l}</label><input id="${id}" type="${ty}" value="${esc(v||'')}" autocomplete="${ac}">`;
  p.innerHTML=`<h1>Profile</h1><div class="card" style="margin-top:14px">${cu?'':f('pb','Business name',S.merchant,'text','organization')}<div class="row"><div>${f('p1','First name',c.first,'text','given-name')}</div><div>${f('p2','Last name',c.last,'text','family-name')}</div></div>${f('p3','E-mail',c.email,'email','email')}${f('p4','Phone number',c.phone,'tel','tel')}${f('p5',cu?'Billing address':'Business address',cu?c.addr:S.tax.addr,'text','street-address')}${cu?f('p6','Country',c.country,'text','country-name'):''}<p class="mute sub">Changes are saved on this device. The e-mail and password you use to log in are not changed.</p><div style="margin-top:16px"><button class="btn" id="ps">Save</button> <span id="pk" class="good"></span></div></div>`;
@@ -3175,7 +3375,7 @@ function barInit(){let B=$('pbar');if(!B){B=document.createElement('div');B.id='
  const upd=()=>{fw=T.scrollLeft+T.clientWidth<T.scrollWidth-4;n.textContent=fw?'›':'‹';n.setAttribute('aria-label',fw?'Tron':'Bitcoin')};T.addEventListener('scroll',upd,{passive:true});addEventListener('resize',upd);upd();pxPaint()}
 function menuInit(){const A=$('ap'),b=$('mb');if(!A||!b)return;const sh=o=>{A.classList.toggle('open',o);b.setAttribute('aria-expanded',o)};b.onclick=()=>sh(!A.classList.contains('open'));A.querySelector('.scrim').onclick=()=>sh(false);A.querySelectorAll('nav.side a').forEach(a=>a.addEventListener('click',()=>sh(false)))}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){const A=$('ap');if(A)A.classList.remove('open')}});
-const pxVal=k=>{const p=PX[k];if(!p)return null;return dc()==='EUR'&&FX?{v:p.usd*FX,c:'EUR'}:{v:p.usd,c:'USD'}};
+const pxVal=k=>{const p=PX[k];if(!p||!(p.usd>0))return null;if(dc()==='EUR')return FX?{v:p.usd*FX,c:'EUR'}:null;return{v:p.usd,c:'USD'}};
 const POSK=['BTC','ETH','SOL','HYPE','XMR','TRX'],POSN={};
 let POSB=null,POSE=false,POSX=0;
 const posRole=()=>S.role==='customer'?'customer':'seller',posWallet=()=>{const w=kwLoad(posRole());return w&&w.a?w:null};
@@ -3195,25 +3395,53 @@ function posPaint(h){const fr=lang()==='fr',loc=fr?'fr-FR':'en',D=dc(),noW=!posW
   if(q==null)return `<div class="pos"><div class="pl">${lg(k,34)}<div><b>${nm}</b><div class="mute sub">${ld&&k!=='XMR'?'…':k==='XMR'?'Private balance':'Unavailable'}</div></div></div><div class="pr"><b>${ld&&k!=='XMR'?'…':'—'}</b></div></div>`;
   return `<div class="pos"><div class="pl">${lg(k,34)}<div><b>${nm}</b><div class="mute sub">${q.toLocaleString(loc,{maximumFractionDigits:8})} ${k}${u!=null?' · '+money(u,D):''}</div></div></div><div class="pr"><b>${u!=null?money(q*u,D):'…'}</b></div></div>`}).join('')}</div>
  <p class="mute sub" style="margin-top:12px">Monero balances are private by design: the Monero amount shown cannot be read from public data.</p>${POSX?'<p class="mute sub">Some balances could not be refreshed.</p>':''}`}
-function coinLive(){const k=(location.hash.match(/^#coin-(\w+)/)||[])[1],p=k&&PX[k.toUpperCase()];if(!p||!$('px'))return;const E=dc()==='EUR'&&FX;$('px').textContent=E?money(p.usd*FX,'EUR'):money(p.usd,'USD');$('pu').textContent=FX?(E?money(p.usd,'USD'):money(p.usd*FX,'EUR')):'';const ch=p.ch;$('chg').innerHTML=typeof ch==='number'?`<span class="${ch>=0?'up':'down'}">${ch>=0?'+':''}${ch.toFixed(2)}% (24h)</span>`:''}
-function pxPaint(){coinLive();document.querySelectorAll('[data-px]').forEach(e=>{const x=pxVal(e.dataset.px);e.textContent=x?money(x.v,x.c):'…'});
- document.querySelectorAll('[data-pc]').forEach(e=>{const p=PX[e.dataset.pc];if(p&&typeof p.ch==='number'){e.textContent=(p.ch>=0?'+':'')+p.ch.toFixed(2)+'%';e.className=p.ch>=0?'up':'down'}});
+function coinLive(){const m=location.hash.match(/^#coin-(\w+)/),K=m&&m[1].toUpperCase();if(!K||!$('px'))return;
+ const p=PX[K],A=dc(),B=A==='EUR'?'USD':'EUR',cv=(u,c)=>c==='EUR'?(FX?u*FX:null):u;
+ if(!p){$('px').textContent=PXPOLLED?'—':'…';$('pu').textContent='';$('chg').innerHTML='';if(window.coinRefresh)window.coinRefresh();return}
+ const a=cv(p.usd,A),b=cv(p.usd,B);$('px').textContent=a==null?'…':money(a,A);$('pu').textContent=b==null?'':money(b,B);
+ const ch=p.ch;$('chg').innerHTML=typeof ch==='number'?`<span class="${ch>=0?'up':'down'}">${ch>=0?'+':''}${ch.toFixed(2)}% (24h)</span>`:'';
+ if(window.coinRefresh)window.coinRefresh()}
+function pxPaint(){coinLive();
+ document.querySelectorAll('[data-px]').forEach(e=>{const k=e.dataset.px,x=pxVal(k);e.textContent=x?money(x.v,x.c):(PXPOLLED&&!PX[k]?'—':'…');if(!x&&PXPOLLED&&!PX[k])e.title=LL('Price temporarily unavailable','Prix momentanément indisponible')});
+ document.querySelectorAll('[data-pc]').forEach(e=>{const p=PX[e.dataset.pc];if(p&&typeof p.ch==='number'){e.textContent=(p.ch>=0?'+':'')+p.ch.toFixed(2)+'%';e.className=p.ch>=0?'up':'down'}else if(p){e.textContent='';e.className=''}});
  document.dispatchEvent(new Event('kassa-px'));const h=$('pos');if(h)posPaint(h);}
-async function pxPoll(){const got={},J=async u=>{const r=await fetch(u,{signal:AbortSignal.timeout(10000)});if(!r.ok)throw 0;return r.json()},ks=COINS.map(c=>c.k);
- try{const j=await J(`https://min-api.cryptocompare.com/data/pricemultifull?fsyms=${ks.join(',')}&tsyms=USD,EUR`);
-  ks.forEach(k=>{const x=j.RAW&&j.RAW[k]&&j.RAW[k].USD,e=j.RAW&&j.RAW[k]&&j.RAW[k].EUR;if(x&&x.PRICE>0){got[k]={usd:x.PRICE,ch:x.CHANGEPCT24HOUR,src:'CryptoCompare'};if(e&&e.PRICE>0&&!got._fx)got._fx=e.PRICE/x.PRICE}})}catch(e){}
+/* Une seule interrogation à la fois ; la même source de vérité (PX, FX) alimente tout le site */
+function pxPoll(){if(PXBUSY)return PXBUSY;return PXBUSY=pxPoll1().catch(()=>{}).finally(()=>{PXBUSY=null})}
+async function pxPoll1(){
+ const got={},ks=Object.keys(CRY);let fx=0;
+ const put=(k,o)=>{got[k]=Object.assign({t:Date.now(),id:CRY[k].id},o)};
+ const num=v=>typeof v==='number'&&isFinite(v)?v:null,pos=v=>v>0?v:null;
+ /* 1. CoinGecko : une seule requête, identifiants uniques (jamais les symboles) */
+ try{const j=await cgf(`/simple/price?ids=${ks.map(k=>CRY[k].id).join(',')}&vs_currencies=usd,eur&include_market_cap=true&include_24hr_vol=true&include_24hr_change=true&include_last_updated_at=true`),r=[];
+  ks.forEach(k=>{const x=j&&j[CRY[k].id];if(x&&x.usd>0){put(k,{usd:x.usd,ch:num(x.usd_24h_change),mc:pos(x.usd_market_cap),vol:pos(x.usd_24h_vol),src:'CoinGecko'});if(x.eur>0)r.push(x.eur/x.usd)}});
+  fx=med(r)}catch(e){}
+ /* 2. CryptoCompare : secours (symbole vérifié via FROMSYMBOL + contrôle de cohérence) */
  let miss=ks.filter(k=>!got[k]);
- if(miss.length||!got._fx)try{const j=await J(`https://api.coingecko.com/api/v3/simple/price?ids=${[...ks.map(k=>CG[k]),'usd-coin'].join(',')}&vs_currencies=usd,eur&include_24hr_change=true`);
-  miss.forEach(k=>{const x=j[CG[k]];if(x&&x.usd)got[k]={usd:x.usd,ch:x.usd_24h_change,src:'CoinGecko'}});if(!got._fx&&j['usd-coin']&&j['usd-coin'].eur>0)got._fx=j['usd-coin'].eur}catch(e){}
+ if(miss.length)try{const j=await ccf(`/pricemultifull?fsyms=${miss.map(k=>CRY[k].cc).join(',')}&tsyms=USD,EUR`),r=[];
+  for(const k of miss){const R=j.RAW&&j.RAW[CRY[k].cc],x=R&&R.USD,e=R&&R.EUR;
+   if(x&&x.FROMSYMBOL===CRY[k].cc&&x.PRICE>0&&await acceptPx(k,x.PRICE)){put(k,{usd:x.PRICE,ch:num(x.CHANGEPCT24HOUR),mc:pos(x.MKTCAP),vol:pos(x.VOLUME24HOURTO),src:'CryptoCompare'});if(e&&e.PRICE>0)r.push(e.PRICE/x.PRICE)}}
+  if(!fx)fx=med(r)}catch(e){}
+ /* 3. Binance */
  miss=ks.filter(k=>!got[k]);
- if(miss.length)try{const BN={BTC:'BTCUSDT',ETH:'ETHUSDT',SOL:'SOLUSDT',HYPE:'HYPEUSDT',TRX:'TRXUSDT'},sy=miss.filter(k=>BN[k]).map(k=>BN[k]);if(sy.length){const a=await J('https://api.binance.com/api/v3/ticker/24hr?symbols='+encodeURIComponent(JSON.stringify(sy)));a.forEach(x=>{const k=miss.find(q=>BN[q]===x.symbol);if(k&&+x.lastPrice>0)got[k]={usd:+x.lastPrice,ch:+x.priceChangePercent,src:'Binance'}})}}catch(e){}
+ if(miss.length)try{const sy=miss.filter(k=>CRY[k].bn);if(sy.length){const a=await nfetch('bn','https://api.binance.com/api/v3/ticker/24hr?symbols='+encodeURIComponent(JSON.stringify(sy.map(k=>CRY[k].bn))));
+   for(const x of a){const k=sy.find(q=>CRY[q].bn===x.symbol);if(k&&+x.lastPrice>0&&await acceptPx(k,+x.lastPrice))put(k,{usd:+x.lastPrice,ch:num(+x.priceChangePercent),mc:null,vol:pos(+x.quoteVolume),src:'Binance'})}}}catch(e){}
+ /* 4. DexScreener (adresses de contrat) */
  miss=ks.filter(k=>!got[k]);
- if(miss.length)await Promise.all(DX.map(async([ch,m])=>{const mm=Object.entries(m).filter(([k])=>miss.includes(k));if(!mm.length)return;try{const a=await J(`https://api.dexscreener.com/tokens/v1/${ch}/${mm.map(x=>x[1]).join(',')}`);
-  for(const[k,ad]of mm){const b=(Array.isArray(a)?a:[]).filter(p=>p.baseToken&&p.baseToken.address.toLowerCase()===ad.toLowerCase()&&+p.priceUsd>0).sort((x,y)=>(y.liquidity?.usd||0)-(x.liquidity?.usd||0))[0];if(b)got[k]={usd:+b.priceUsd,ch:b.priceChange?.h24,src:'DexScreener'}}}catch(e){}}));
- if(!got._fx)try{const j=await J('https://min-api.cryptocompare.com/data/price?fsym=USD&tsyms=EUR');if(j.EUR>0)got._fx=j.EUR}catch(e){}
- if(got._fx)FX=got._fx;delete got._fx;
- if(Object.keys(got).length){Object.assign(PX,got);PXT=Date.now()}pxPaint()}
-function pxStart(){pxPoll().then(()=>{if(!Object.keys(PX).length)setTimeout(pxPoll,4000)});setInterval(()=>{if(!document.hidden)pxPoll()},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-PXT>65000)pxPoll()})}
+ if(miss.length)await Promise.all(DX.map(async([ch,m])=>{const mm=Object.entries(m).filter(([k])=>miss.includes(k));if(!mm.length)return;
+  try{const a=await nfetch('dx',`https://api.dexscreener.com/tokens/v1/${ch}/${mm.map(x=>x[1]).join(',')}`);
+   for(const[k,ad]of mm){const b=(Array.isArray(a)?a:[]).filter(p=>p.baseToken&&p.baseToken.address.toLowerCase()===ad.toLowerCase()&&+p.priceUsd>0).sort((x,y)=>(y.liquidity?.usd||0)-(x.liquidity?.usd||0))[0];
+    if(b&&await acceptPx(k,+b.priceUsd))put(k,{usd:+b.priceUsd,ch:num(b.priceChange&&b.priceChange.h24),mc:null,vol:null,src:'DexScreener'})}}catch(e){}}));
+ /* Taux EUR/USD : médiane des 6 actifs, sinon CryptoCompare, sinon CoinGecko (USDC) */
+ if(!fx)try{const j=await ccf('/price?fsym=USD&tsyms=EUR');if(j.EUR>0)fx=j.EUR}catch(e){}
+ if(!fx)try{const j=await cgf('/simple/price?ids=usd-coin&vs_currencies=eur');if(j['usd-coin']&&j['usd-coin'].eur>0)fx=j['usd-coin'].eur}catch(e){}
+ if(fx>0&&fx>.3&&fx<3)FX=fx;
+ if(Object.keys(got).length){Object.assign(PX,got);PXT=Date.now();PXFAIL=false;try{localStorage.setItem('kassa_px_v2',JSON.stringify({t:PXT,fx:FX,px:PX}))}catch(e){}}
+ else PXFAIL=true;
+ PXPOLLED=true;pxPaint()}
+function pxStart(){
+ const boot=async n=>{await pxPoll();if(Object.keys(CRY).some(k=>!PX[k])&&n<4)setTimeout(()=>boot(n+1),4000*(n+1))};boot(0);
+ setInterval(()=>{if(!document.hidden)pxPoll()},60000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-PXT>65000)pxPoll()})}
 
 Object.assign(FR,{"KASSA Wallet": "Wallet KASSA", "Your personal receiving addresses, one per coin, unique to your account. Receive and send from here.": "Vos adresses de réception personnelles, une par monnaie, uniques à votre compte. Recevez et envoyez depuis ici.", "This wallet is managed by KASSA: the keys are kept on KASSA’s secure servers and never in your browser. Each send requires your password.": "Ce wallet est géré par KASSA : les clés sont conservées sur les serveurs sécurisés de KASSA et jamais dans votre navigateur. Chaque envoi demande votre mot de passe.", "Loading…": "Chargement…", "Retry": "Réessayer", "QR code": "QR code", "Send": "Envoyer", "Copied": "Copié", "Max": "Max", "Review": "Vérifier", "Back": "Retour", "Recipient address": "Adresse du destinataire", "Confirm and send": "Confirmer et envoyer", "Use these addresses to receive my payments": "Utiliser ces adresses pour recevoir mes paiements", "Local wallet (keys on this device)": "Wallet local (clés sur cet appareil)", "Address being prepared…": "Adresse en cours de préparation…", "May be slightly out of date": "Peut être légèrement en retard", "pending": "en attente", "Only send": "Envoyez uniquement du", "to this address.": "à cette adresse.", "The network fee is deducted. Crypto transactions cannot be reversed.": "Les frais de réseau sont déduits. Une transaction crypto est irréversible.", "Enter the recipient address.": "Saisissez l’adresse du destinataire.", "Enter your password to confirm.": "Saisissez votre mot de passe pour confirmer.", "Confirm your send": "Confirmez votre envoi", "Amount": "Montant", "To": "À", "entire balance, minus fees": "solde entier, moins les frais", "Sending…": "Envoi en cours…", "Network is slow, retrying safely…": "Réseau lent, nouvelle tentative sans risque de doublon…", "Sent.": "Envoyé.", "Your transaction was broadcast to the network.": "Votre transaction a été diffusée sur le réseau.", "View on explorer": "Voir sur l’explorateur", "The network refused this transaction. Nothing was sent.": "Le réseau a refusé cette transaction. Rien n’a été envoyé.", "We could not confirm the broadcast. Do NOT send again: check your balance in a few minutes.": "Impossible de confirmer la diffusion. N’envoyez PAS à nouveau : vérifiez votre solde dans quelques minutes.", "Server wallet unavailable: the authentication service is not configured.": "Wallet serveur indisponible : le service d’authentification n’est pas configuré.", "Something went wrong. Please try again.": "Une erreur est survenue. Veuillez réessayer.", "Please log out and log in again to unlock your KASSA wallet.": "Reconnectez-vous (déconnexion puis connexion) pour activer votre wallet KASSA.", "Network error. Please try again.": "Erreur réseau. Veuillez réessayer.", "Wrong password.": "Mot de passe incorrect.", "This is not a valid address for this coin.": "Ce n’est pas une adresse valide pour cette monnaie.", "Enter a valid amount.": "Saisissez un montant valide.", "Insufficient funds (the network fee is deducted from your balance).": "Solde insuffisant (les frais de réseau sont déduits de votre solde).", "Daily sending limit reached.": "Limite d’envoi quotidienne atteinte.", "Too many sends. Please try again later.": "Trop d’envois. Réessayez plus tard.", "Another send of this coin is already in progress.": "Un autre envoi de cette monnaie est déjà en cours.", "This send is still being processed. Please wait a moment.": "Cet envoi est encore en cours de traitement. Patientez un instant.", "Two-factor authentication is required to send.": "La double authentification est requise pour envoyer.", "You cannot send to your own address.": "Vous ne pouvez pas envoyer à votre propre adresse.", "Please confirm your e-mail address first.": "Confirmez d’abord votre adresse e-mail.", "The network did not respond. Nothing was sent. Please try again.": "Le réseau n’a pas répondu. Rien n’a été envoyé. Veuillez réessayer.", "Amount too small.": "Montant trop faible.", "Network fees are too high right now. Try again later.": "Les frais de réseau sont trop élevés actuellement. Réessayez plus tard.", "Solana accounts must keep at least 0.00089 SOL, or be emptied completely.": "Un compte Solana doit conserver au moins 0,00089 SOL, ou être vidé entièrement.", "This new Solana account needs at least 0.00089 SOL.": "Ce nouveau compte Solana nécessite au moins 0,00089 SOL.", "Your wallet is not ready yet. Please try again in a minute.": "Votre wallet n’est pas encore prêt. Réessayez dans une minute.", "Unexpected error. Please try again.": "Erreur inattendue. Veuillez réessayer."});
 /*KASSA-WALLET : portefeuille serveur (Supabase Edge Functions). Aucune clé privée ici : le navigateur n'appelle que wallet-balances et wallet-send. */
