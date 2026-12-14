@@ -3164,7 +3164,7 @@ function coinPage(k){
   <div class="sec" style="padding-top:8px;max-width:760px"><a class="btn ghost sm" href="${lastNonCoin}">← Back</a>
   <div style="display:flex;gap:12px;align-items:center;margin:14px 0">${dot(c).replace('margin-bottom:10px','')}<h1>${c.n} <span class="mute" style="font-size:18px">${c.k}</span></h1></div>
   <div class="card"><div style="font-size:34px;font-weight:700;letter-spacing:-.02em"><span id="px">…</span> <span id="pu" class="mute" style="font-size:20px"></span></div><div id="chg" style="font-weight:600"></div><div id="sts" class="stats"></div>
-  <div class="coinbtns" role="group" aria-label="Period">${Object.keys(PL).map(d=>`<button type="button" data-d="${d}" aria-pressed="${d===cdays}" class="${d===cdays?'on':''}">${PL[d]}</button>`).join('')}</div>
+  <div class="coinbtns" role="group" aria-label="Period">${['1h','1','7','30','365','max'].map(d=>`<button type="button" data-d="${d}" aria-pressed="${d===cdays}" class="${d===cdays?'on':''}">${PL[d]}</button>`).join('')}</div>
   <div id="tip" style="font-size:14px;font-weight:600;min-height:22px"></div>
   <div id="cw" style="position:relative;touch-action:pan-y;-webkit-user-select:none;user-select:none"><div id="ch" style="min-height:250px"></div><div id="tp" style="display:none;position:absolute;top:4px;left:0;pointer-events:none;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12.5px;line-height:1.4;box-shadow:0 4px 14px rgba(0,0,0,.12);white-space:nowrap;z-index:2"></div></div>
   <div id="rg" class="mute sub" style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"></div><div id="st" class="mute" style="font-size:12px;margin-top:8px"></div></div></div>`;
@@ -3185,11 +3185,8 @@ function coinPage(k){
    if(v.length>1&&!errMsg){const pc=(v[v.length-1][1]/v[0][1]-1)*100;$('tip').innerHTML=`<span class="${pc>=0?'up':'down'}">${pc>=0?'+':''}${pc.toFixed(2)}%</span> <span class="mute" style="font-weight:500">${PL[cdays]}</span>`}else if(!loading)$('tip').innerHTML='';
    const p=PX[K],parts=[];
    if(!p&&PXPOLLED)parts.push(LL('Market data is temporarily unavailable. Please try again in a moment.','Les données de marché sont momentanément indisponibles. Réessayez dans un instant.'));
-   if(p){parts.push(LL('Price: ','Prix : ')+p.src+' · '+new Date(p.t).toLocaleTimeString(locl(),{hour:'2-digit',minute:'2-digit',second:'2-digit'}));
-    if(Date.now()-p.t>18e4)parts.push('⚠ '+LL('Cached price, refreshing…','Prix en cache, actualisation en cours…'))}
-   if(cur)parts.push(LL('History: ','Historique : ')+cur.src+(cur.stale?' ⚠ '+LL('(cached, source unavailable)','(en cache, source indisponible)'):''));
-   if(dc()==='EUR'&&FX)parts.push('EUR = USD × '+FX.toFixed(4));
-   parts.push(LL('Wheel to zoom, drag to pan, double-click to reset.','Molette pour zoomer, glisser pour naviguer, double-clic pour réinitialiser.'));
+   if(p&&Date.now()-p.t>18e4)parts.push('⚠ '+LL('Cached price, refreshing…','Prix en cache, actualisation en cours…'));
+   if(cur&&cur.stale)parts.push('⚠ '+LL('History cached (source unavailable)','Historique en cache (source indisponible)'));
    $('st').textContent=parts.join(' · ')};
   const render=()=>{
    const box=$('ch');if(!box||!alive()||!cpts.length)return;
