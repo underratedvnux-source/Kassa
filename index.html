@@ -3161,9 +3161,9 @@ function coinPage(k){
   const c=COINS.find(x=>x.k===k.toUpperCase());if(!c)return home();
   const K=c.k,here=location.hash,my0=++coinTok;
   root.innerHTML=`<div class="top"><a class="logo" href="#home">KASSA</a></div>
-  <div class="sec" style="padding-top:8px;max-width:760px"><a class="btn ghost sm" href="${lastNonCoin}">← Back</a>
+  <div class="sec" style="padding-top:8px;max-width:1040px"><a class="btn ghost sm" href="${lastNonCoin}">← Back</a>
   <div style="display:flex;gap:12px;align-items:center;margin:14px 0">${dot(c).replace('margin-bottom:10px','')}<h1>${c.n} <span class="mute" style="font-size:18px">${c.k}</span></h1></div>
-  <div class="card"><div style="font-size:34px;font-weight:700;letter-spacing:-.02em"><span id="px">…</span> <span id="pu" class="mute" style="font-size:20px"></span></div><div id="chg" style="font-weight:600"></div><div id="sts" class="stats"></div>
+  <div class="card"><div style="font-size:34px;font-weight:700;letter-spacing:-.02em"><span id="px">…</span> <span id="pu" class="mute" style="font-size:20px"></span></div><div id="chg" style="font-weight:600"></div><div id="sts" class="stats" style="gap:18px;margin:24px 0"></div>
   <div class="coinbtns" role="group" aria-label="Period">${['1h','1','7','30','365','max'].map(d=>`<button type="button" data-d="${d}" aria-pressed="${d===cdays}" class="${d===cdays?'on':''}">${PL[d]}</button>`).join('')}</div>
   <div id="tip" style="font-size:14px;font-weight:600;min-height:22px"></div>
   <div id="cw" style="position:relative;touch-action:pan-y;-webkit-user-select:none;user-select:none"><div id="ch" style="min-height:250px"></div><div id="tp" style="display:none;position:absolute;top:4px;left:0;pointer-events:none;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12.5px;line-height:1.4;box-shadow:0 4px 14px rgba(0,0,0,.12);white-space:nowrap;z-index:2"></div></div>
@@ -3177,7 +3177,7 @@ function coinPage(k){
   const dfmt=(t,full)=>new Date(t).toLocaleString(locl(),full?{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}:{day:'numeric',month:'short',year:'numeric'});
   const paintStats=()=>{const p=PX[K],d=DET[K]||{},a=A(),b=B();
    const it=[[LL('24h high','Plus haut 24 h'),d.hi],[LL('24h low','Plus bas 24 h'),d.lo],[LL('24h volume','Volume 24 h'),(p&&p.vol)||d.vol],[LL('Market cap','Capitalisation'),(p&&p.mc)||d.mc]];
-   $('sts').innerHTML=it.map(([l,u])=>{const ok=typeof u==='number'&&u>0&&cvt(u,a)!=null;return `<div class="card stat"><span class="mute sub">${l}</span><b style="font-size:16px">${ok?fm(u,a):detState==='load'&&!p?'…':'—'}</b><span class="mute sub">${ok?fm(u,b):(detState==='load'?'':LL('Unavailable','Indisponible'))}</span></div>`}).join('')};
+   $('sts').innerHTML=it.map(([l,u])=>{const ok=typeof u==='number'&&u>0&&cvt(u,a)!=null;return `<div class="card stat" style="padding:32px 30px;display:flex;flex-direction:column;gap:8px;justify-content:center;min-height:170px"><span class="mute sub">${l}</span><b style="font-size:16px">${ok?fm(u,a):detState==='load'&&!p?'…':'—'}</b><span class="mute sub">${ok?fm(u,b):(detState==='load'?'':LL('Unavailable','Indisponible'))}</span></div>`}).join('')};
   const loadDet=async()=>{try{await getDet(K);detState='ok'}catch(e){detState=DET[K]?'ok':'fail'}if(alive())paintStats()};
   const paintMeta=()=>{
    if(!alive())return;
